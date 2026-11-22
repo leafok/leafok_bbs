@@ -275,6 +275,19 @@
 			break; // default: Invalid Op
 	}
 
+	// Commit transaction
+	$rs = mysqli_query($db_conn, "COMMIT");
+	if ($rs == false)
+	{
+		$result_set["return"]["code"] = -2;
+		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+
+		mysqli_close($db_conn);
+		exit(json_encode($result_set));
+	}
+
+	// Notify after the commit so a failed signal cannot roll the privilege
+	// change back and leave a dismissed master in place
 	$sql = "UPDATE user_online SET current_action = 'reload' WHERE UID = $uid";
 
 	$rs = mysqli_query($db_conn, $sql);
@@ -287,12 +300,13 @@
 		exit(json_encode($result_set));
 	}
 
-	// Commit transaction
+	// autocommit was never restored, so the close below would roll the
+	// signal back without this
 	$rs = mysqli_query($db_conn, "COMMIT");
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = "Notify user reload error: " . mysqli_error($db_conn);
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
