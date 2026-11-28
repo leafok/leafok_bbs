@@ -17,14 +17,15 @@ RUN mkdir -p /usr/local/node
 WORKDIR /usr/local/node
 
 COPY ./package*.json ./
-RUN npm install
+RUN npm ci
 
 # Use the official Apache image
 FROM httpd:2.4
 
 # Copy the custom configuration file
 COPY ./Dockerfile/httpd-vhosts.conf /usr/local/apache2/conf/extra/httpd-vhosts.conf
-RUN sed -i 's/#Include conf\/extra\/httpd-vhosts.conf/Include conf\/extra\/httpd-vhosts.conf/' /usr/local/apache2/conf/httpd.conf
+RUN sed -i 's/#Include conf\/extra\/httpd-vhosts.conf/Include conf\/extra\/httpd-vhosts.conf/' /usr/local/apache2/conf/httpd.conf \
+    && sed -i 's/^#ServerName .*/ServerName localhost/' /usr/local/apache2/conf/httpd.conf
 
 # Copy web application files
 COPY .htaccess /var/www/html/.htaccess
