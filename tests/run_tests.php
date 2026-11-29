@@ -1,0 +1,191 @@
+<?php
+	// CLI-only test runner for the bbs pages.
+	//
+	// Usage:
+	//   php tests/run_tests.php              # run everything
+	//   php tests/run_tests.php public       # only case files whose name matches "public"
+	//   BBS_TEST_URL=http://host/bbs php tests/run_tests.php
+	//
+	// HTTP cases need a reachable deployment. When the base URL does not answer
+	// they report SKIP instead of failing, so the suite still works offline.
+
+	if (PHP_SAPI !== "cli")
+	{
+		http_response_code(404);
+		exit();
+	}
+
+	define("BBS_ROOT", dirname(__DIR__));
+	define("BBS_DIR", BBS_ROOT . "/bbs");
+	define("BBS_TEST_BASE", rtrim(getenv("BBS_TEST_URL") ?: "http://www-dev.wk/bbs", "/"));
+
+	class SkipTest extends Exception {}
+	class AssertFail extends Exception {}
+
+	function fail_test(string $message) : void
+	{
+		throw new AssertFail($message);
+	}
+
+	function assert_true($condition, string $message) : void
+	{
+		if (!$condition)
+		{
+			fail_test($message);
+		}
+	}
+
+	function assert_same($expected, $actual, string $message) : void
+	{
+		if ($expected !== $actual)
+		{
+			fail_test($message . " (expected " . var_export($expected, true) . ", got " . var_export($actual, true) . ")");
+		}
+	}
+
+	function assert_contains(string $needle, string $haystack, string $message) : void
+	{
+		if (!str_contains($haystack, $needle))
+		{
+			fail_test($message . " (missing " . var_export($needle, true) . ")");
+		}
+	}
+
+	function assert_not_contains(string $needle, string $haystack, string $message) : void
+	{
+		if (str_contains($haystack, $needle))
+		{
+			fail_test($message . " (unexpected " . var_export($needle, true) . ")");
+		}
+	}
+
+	function skip_test(string $message) : void
+	{
+		throw new SkipTest($message);
+	}
+
+	// Single HTTP GET without following redirects; returns status, headers and body.
+	function bbs_http(string $url, int $timeout = 5) : array | null
+	{
+		$context = stream_context_create(array("http" => array(
+			"method"			=> "GET",
+			"follow_location"	=> 0,
+			"ignore_errors"		=> true,
+			"timeout"			=> $timeout,
+			"header"			=> "User-Agent: fenglin-bbs-tests/1.0\r\n",
+		)));
+
+		$body = @file_get_contents($url, false, $context);
+		if ($body === false)
+		{
+			return null;
+		}
+
+		$status = 0;
+		$headers = array();
+		foreach ($http_response_header as $line)
+		{
+			if (preg_match('#^HTTP/\S+\s+(\d{3})#', $line, $match))
+			{
+				$status = intval($match[1]);
+			}
+			else if (str_contains($line, ":"))
+			{
+				list($name, $value) = explode(":", $line, 2);
+				$headers[strtolower(trim($name))] = trim($value);
+			}
+		}
+
+		return array("status" => $status, "body" => $body, "headers" => $headers);
+	}
+
+	function bbs_server() : void
+	{
+		static $reachable = null;
+		if ($reachable === null)
+		{
+			$reachable = (bbs_http(BBS_TEST_BASE . "/main.php") !== null);
+		}
+		if (!$reachable)
+		{
+			skip_test("no response from " . BBS_TEST_BASE . " (override with BBS_TEST_URL)");
+		}
+	}
+
+	function bbs_get(string $path) : array
+	{
+		bbs_server();
+		$res = bbs_http(BBS_TEST_BASE . "/" . ltrim($path, "/"));
+		if ($res === null)
+		{
+			fail_test("request failed: $path");
+		}
+		return $res;
+	}
+
+	$filter = $argv[1] ?? "";
+	$files = glob(__DIR__ . "/cases/*_test.php");
+	sort($files);
+	if (!$files)
+	{
+		echo "No case files found under tests/cases\n";
+		exit(1);
+	}
+
+	$counts = array("PASS" => 0, "FAIL" => 0, "SKIP" => 0);
+	$failures = array();
+	$started = microtime(true);
+
+	foreach ($files as $file)
+	{
+		if ($filter !== "" && !str_contains(basename($file), $filter))
+		{
+			continue;
+		}
+
+		$tests = include $file;
+		if (!is_array($tests))
+		{
+			$counts["FAIL"]++;
+			$failures[] = basename($file) . " did not return a test array";
+			echo "FAIL  " . basename($file) . " did not return a test array\n";
+			continue;
+		}
+
+		foreach ($tests as $name => $test)
+		{
+			$label = basename($file, ".php") . " :: " . $name;
+			try
+			{
+				$test();
+				$counts["PASS"]++;
+				echo "PASS  $label\n";
+			}
+			catch (SkipTest $e)
+			{
+				$counts["SKIP"]++;
+				echo "SKIP  $label (" . $e->getMessage() . ")\n";
+			}
+			catch (Throwable $e)
+			{
+				$counts["FAIL"]++;
+				$failures[] = $label . " — " . $e->getMessage();
+				echo "FAIL  $label — " . $e->getMessage() . "\n";
+			}
+		}
+	}
+
+	$elapsed = round(microtime(true) - $started, 2);
+	echo "\n" . $counts["PASS"] . " passed, " . $counts["FAIL"] . " failed, " . $counts["SKIP"] . " skipped in {$elapsed}s\n";
+
+	if ($counts["FAIL"] > 0)
+	{
+		echo "\nFailures:\n";
+		foreach ($failures as $failure)
+		{
+			echo "  - $failure\n";
+		}
+		exit(1);
+	}
+
+	exit(0);
