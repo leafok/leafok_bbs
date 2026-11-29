@@ -1,44 +1,19 @@
 <?php
 	require_once "../lib/db_open.inc.php";
 	require_once "./session_init.inc.php";
-?>
-<html>
-<head>
-<meta HTTP-EQUIV="Content-Type" Content="text-html; charset=UTF-8">
-<title>论坛版主名单</title>
-<style>
-TR
-{
-	height: 30px;
-}
-TD
-{
-	font-size: 14px;
-	text-align: center;
-}
-</style>
-</head>
-<body bgcolor="#ccffcc">
-<center>
-	<p style="FONT-WEIGHT: bold; FONT-SIZE: 14px; COLOR: #ff0000">
-		论坛版主名单
-	</p>
-	<TABLE WIDTH="1050" BORDER="1" CELLSPACING="0" CELLPADDING="10">
-		<TR>
-			<TD>
-				昵称
-			</TD>
-			<TD>
-				版块及职务
-			</TD>
-			<TD>
-				任职时间
-			</TD>
-			<TD>
-				上次上线时间
-			</TD>
-		</TR>
-<?php
+	require_once "./theme.inc.php";
+
+	$result_set = array(
+		"return" => array(
+			"code" => 0,
+			"message" => "",
+			"errorFields" => array(),
+		),
+		"data" => array(
+			"masters" => array(),
+		),
+	);
+
 	$sql = "SELECT username, section_config.title, begin_dt, end_dt, major, last_login_dt
 			FROM section_master INNER JOIN section_config ON section_master.SID = section_config.SID
 			INNER JOIN user_list ON section_master.UID = user_list.UID
@@ -49,57 +24,32 @@ TD
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo "Query data error: " . mysqli_error($db_conn);
-		exit();
+		$result_set["return"]["code"] = -2;
+		$result_set["return"]["message"] = "Query data error: " . mysqli_error($db_conn);
+
+		mysqli_close($db_conn);
+		exit(json_encode($result_set));
 	}
 
-	$last_user = "";
 	while ($row = mysqli_fetch_array($rs))
 	{
-		$days_left = (new DateTimeImmutable($row["last_login_dt"]))->diff(new DateTimeImmutable("now"))->days;
-
-		if ($days_left <= 3)
-		{
-			$status = "<font color=green>很勤快</font>";
-		}
-		else if ($days_left<=7)
-		{
-			$status="<font color=orange>比较勤快</font>";
-		}
-		else if ($days_left<=15)
-		{
-			$status="<font color=blue>有点偷懒</font>";
-		}
-		else if ($days_left<=30)
-		{
-			$status="<font color=red>失职";
-		}
-		else
-		{
-			$status="<font color=white>严重失职</font>";
-		}
-?>
-		<TR>
-			<TD>
-				<?= ($last_user == $row["username"] ? "&nbsp;" : ($last_user = $row["username"])); ?>
-			</TD>
-			<TD>
-				<?= $row["title"] . "/" . ($row["major"] ? "正版主" : "副版主"); ?>
-			</TD>
-			<TD>
-				<?= (new DateTimeImmutable($row["begin_dt"]))->setTimezone($_SESSION["BBS_user_tz"])->format("Y年m月d日"); ?>--<?= (new DateTimeImmutable($row["end_dt"]))->setTimezone($_SESSION["BBS_user_tz"])->format("Y年m月d日"); ?>
-			</TD>
-			<TD>
-				<?= $days_left; ?>天前(<?= $status; ?>)
-			</TD>
-		</TR>
-<?php
+		array_push($result_set["data"]["masters"], array(
+			"username" => $row["username"],
+			"section_title" => $row["title"],
+			"major" => $row["major"],
+			"begin_dt" => (new DateTimeImmutable($row["begin_dt"]))->setTimezone($_SESSION["BBS_user_tz"])->format("Y年m月d日"),
+			"end_dt" => (new DateTimeImmutable($row["end_dt"]))->setTimezone($_SESSION["BBS_user_tz"])->format("Y年m月d日"),
+			"days_left" => (new DateTimeImmutable($row["last_login_dt"]))->diff(new DateTimeImmutable("now"))->days,
+		));
 	}
 	mysqli_free_result($rs);
 
 	mysqli_close($db_conn);
-?>
-	</TABLE>
-</center>
-</body>
-</html>
+
+	// Output with theme view
+	$theme_view_file = get_theme_file("view/section_master_list", $_SESSION["BBS_theme_name"]);
+	if ($theme_view_file == null)
+	{
+		exit(json_encode($result_set)); // Output data in Json
+	}
+	include $theme_view_file;

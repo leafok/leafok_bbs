@@ -1,4 +1,10 @@
 <?php
+	// Prevent load standalone
+	if (!isset($result_set))
+	{
+		exit();
+	}
+
 	if ($_SESSION["BBS_priv"]->checkpriv(0, S_POST) &&
 		!$_SESSION["BBS_priv"]->checklevel(P_ADMIN_M | P_ADMIN_S | P_MAN_M | P_MAN_S))
 	{

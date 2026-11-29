@@ -3,6 +3,7 @@
 	require_once "../lib/db_open.inc.php";
 	require_once "../lib/send_mail.inc.php";
 	require_once "./session_init.inc.php";
+	require_once "./theme.inc.php";
 
 	force_login();
 
@@ -85,25 +86,22 @@
 	}
 
 	mysqli_close($db_conn);
-?>
-<html>
-	<head>
-		<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-		<title>修改邮件地址确认</title>
-		<link rel="stylesheet" href="css/default.css" type="text/css">
-	</head>
-	<body>
-		<p align="center">
-			&nbsp;
-		</p>
-		<p align="center">
-			修改邮件地址成功
-		</p>
-		<p align="center">
-			&nbsp;
-		</p>
-<?php
-	include "foot.inc.php";
-?>
-	</body>
-</html>
+
+	$result_set = array(
+		"return" => array(
+			"code" => 0,
+			"message" => "",
+			"errorFields" => array(),
+		),
+		"data" => array(
+			"message" => "修改邮件地址成功",
+		),
+	);
+
+	// Output with theme view
+	$theme_view_file = get_theme_file("view/user_email_verify", $_SESSION["BBS_theme_name"]);
+	if ($theme_view_file == null)
+	{
+		exit(json_encode($result_set)); // Output data in Json
+	}
+	include $theme_view_file;

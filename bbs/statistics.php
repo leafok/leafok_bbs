@@ -3,9 +3,11 @@
 
 	force_login();
 
+	$no_cache = (isset($_GET["cache"]) && $_GET["cache"] == "0");
+
 	$cache_path = "../stat/stat.html";
 	$buffer = false;
-	if (file_exists($cache_path))
+	if (!$no_cache && file_exists($cache_path))
 	{
 		if (time() - filemtime($cache_path) < $BBS_stat_gen_interval)
 		{
