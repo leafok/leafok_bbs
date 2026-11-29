@@ -2,6 +2,11 @@
 
 Chinese version: [CHANGELOG.zh_CN.md](CHANGELOG.zh_CN.md)
 
+## November 2026
+
+- Security fixes
+- Bug fixes
+
 ## September 2026
 
 - Bug fixes in IP masking, UTF-8 string processing and directory removal
