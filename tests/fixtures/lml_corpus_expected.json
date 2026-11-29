@@ -1,0 +1,106 @@
+[
+    {
+        "normal": "[ABCD]EFG",
+        "quote": "[left]ABCD[right]EFG"
+    },
+    {
+        "normal": "A<u>B<i>CD</i>E</u>F<strong>G</strong>",
+        "quote": "ABCDEFG"
+    },
+    {
+        "normal": "A<a class=\"s7\" href=\"BC DE\" target=_blank rel=\"noopener noreferrer\">测试a网址</a>FG",
+        "quote": "A测试a网址FG"
+    },
+    {
+        "normal": "AB<a class=\"s7\" href=\"mailto:CDE\">F</a>G01<a class=\"s7\" href=\"mailto:\">23456</a>789",
+        "quote": "ABFG0123456789"
+    },
+    {
+        "normal": "A<a class=\"s7\" href=\"view_user.php?uid=DE\" target=_blank rel=\"noopener noreferrer\">BC</a>FG",
+        "quote": "ABCFG"
+    },
+    {
+        "normal": "<a class=\"s7\" href=\"/bbs/view_article.php?tn=default&trash=1&id=0#0\" target=_blank rel=\"noopener noreferrer\">EF</a>G<a class=\"s7\" href=\"/bbs/view_article.php?tn=default&trash=1&id=789#789\" target=_blank rel=\"noopener noreferrer\">123</a>456",
+        "quote": "EFG123456"
+    },
+    {
+        "normal": "A<img src=\"BCD\" border=0>EFG",
+        "quote": "ABCDEFG"
+    },
+    {
+        "normal": "AB<a class=\"s7\" href=\"CDE \" target=_blank rel=\"noopener noreferrer\">View Flash</a>FG",
+        "quote": "ABFG"
+    },
+    {
+        "normal": "AB<span style=\"color: red\">****</span>CDEFG",
+        "quote": "AB****CDEFG"
+    },
+    {
+        "normal": "[lef]A[rightBCD]EF[left[left[]G[left",
+        "quote": "[lef]A[rightBCD[right]EF[left[left[]G[left"
+    },
+    {
+        "normal": "A<span style=\"color: BCD\">EF</span>G<span style=\"color: black\">0</span><span style=\"color: magenta\">1<span style=\"color: cyan\">23</span>4<span style=\"color: red\">5</span>6<span style=\"color: yellOw\">7</span>8<span style=\"color: green\">9<span style=\"color: blue\">0</span>",
+        "quote": "AEFG01234567890"
+    },
+    {
+        "normal": "A<span style=\"color: #408040\">B<span style=\"color: #b010b0\">C<span style=\"color: #a0a010\">D<span style=\"color: #408040\">E</span>F</span>G</span>0</span>12<span style=\"color: #408040\">3</span>456789",
+        "quote": "ABCDEFG0123456789"
+    },
+    {
+        "normal": "<span style=\"color: #408040\">: ABCDE<span style=\"color: #b010b0\">FG</span>\nab</span>cd<span style=\"color: #408040\">ef<span style=\"color: #b010b0\">g\n<span style=\"color: #408040\">: : 012</span>345</span>6789</span>\nABC<span style=\"color: #408040\">DEFG</span>",
+        "quote": ": ABCDEFG\nabcdefg\n: : 0123456789\nABCDEFG"
+    },
+    {
+        "normal": "<span style=\"color: magenta\">ABC</span>DE</span>F<span style=\"color: orange\">G</span>",
+        "quote": "\u001b[1;35;42mABC\u001b[0mDE\u001b[334mF\u001b[33mG\u001b[12345\u001b[m"
+    },
+    {
+        "normal": "123456",
+        "quote": "123456"
+    },
+    {
+        "normal": "<span style=\"color: red\">Red</span>[color blue]Blue[/color][plain]",
+        "quote": "Red[plain][color blue]Blue[/color][plain]"
+    },
+    {
+        "normal": "<span style=\"color: yellow\">Yellow</span>[<span style=\"color: blue\">Blue</span>]<span style=\"color: red\">Red</span>",
+        "quote": "Yellow[left]Blue[right]Red"
+    },
+    {
+        "normal": "[abc][][ colory ][left  \nABCD[EFG[right ",
+        "quote": "[abc][left][right][ colory ][left  \nABCD[left]EFG[right "
+    },
+    {
+        "normal": "ABCD]EFG",
+        "quote": "ABCD]EFG"
+    },
+    {
+        "normal": "<span style=\"color: #b010b0\">: : A123456789B123456789C123456789D123456789E123456789F123456789G123456789H12345\n: : 6789I123456789J123456789</span>",
+        "quote": ": : A123456789B123456789C123456789D123456789E123456789F123456789G123456789H12345\n: : 6789I123456789J123456789"
+    },
+    {
+        "normal": "</span>             <span style=\"color: green\">;,                                           ;,</span>",
+        "quote": "\u001b[0m\u001b[I             \u001b[1;32m;,                                           ;,\u001b[m"
+    },
+    {
+        "normal": "\n01234567890123456789012345678901234567890123456789012345678901234567890123456789\n2\n01234567890123456789012345678901234567890123456789012345678901234567890123456789\n4\n5\n",
+        "quote": "\n01234567890123456789012345678901234567890123456789012345678901234567890123456789\n2\n01234567890123456789012345678901234567890123456789012345678901234567890123456789\n4\n5\n"
+    },
+    {
+        "normal": "A[012345678901234567890123456789012345678901234567890123456789012345678901234567\n890123456789]B",
+        "quote": "A[012345678901234567890123456789012345678901234567890123456789012345678901234567\n890123456789]B"
+    },
+    {
+        "normal": "发信人：feilan.bbs@bbs.sjtu.edu.cn (蓝，本是路人)，信区：cn.bbs.sci.medicine\n标  题：Re: 阑尾有益寿延年功能 尾骨是有用的“小尾巴”\n发信站：饮水思源\n转信站：LeafOK!news.ccie.net.cn!SJTU\n\n昏\n当然是阑尾\n【 在 lang (浪子~继续减肥&amp;戒酒) 的大作中提到: 】\n<span style=\"color: #408040\">: 阑尾?</span>\n<span style=\"color: #408040\">: 扁桃体?</span>\n<span style=\"color: #408040\">: 还是尾椎?</span>\n<span style=\"color: #408040\">: 【 在 feilan (蓝，本是路人) 的大作中提到: 】</span>\n<span style=\"color: #b010b0\">: : -________________-!!!</span>\n<span style=\"color: #b010b0\">: : 完了</span>\n<span style=\"color: #b010b0\">: : 我已经割掉了</span>\n<span style=\"color: #b010b0\">: : 555555555555</span>\n<span style=\"color: #b010b0\">: : </span>",
+        "quote": "发信人：feilan.bbs@bbs.sjtu.edu.cn (蓝，本是路人)，信区：cn.bbs.sci.medicine\n标  题：Re: 阑尾有益寿延年功能 尾骨是有用的“小尾巴”\n发信站：饮水思源\n转信站：LeafOK!news.ccie.net.cn!SJTU\n\n昏\n当然是阑尾\n【 在 lang (浪子~继续减肥&amp;戒酒) 的大作中提到: 】\n: 阑尾?\n: 扁桃体?\n: 还是尾椎?\n: 【 在 feilan (蓝，本是路人) 的大作中提到: 】\n: : -________________-!!!\n: : 完了\n: : 我已经割掉了\n: : 555555555555\n: : "
+    },
+    {
+        "normal": "<img src=\"http://us.ent4.yimg.com/movies.yahoo.com/images/hv/photo/movie_pix/images/hv/photo/movie_pix/\" border=0>\n",
+        "quote": "\n[image http://us.ent4.yimg.com/movies.yahoo.com/images/hv/photo/movie_pix/images\n/hv/photo/movie_pix/]\n"
+    },
+    {
+        "normal": "[tag-name-buffer-overflow abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ01\n23456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]\n",
+        "quote": "[tag-name-buffer-overflow abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ01\n23456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]\n"
+    }
+]
