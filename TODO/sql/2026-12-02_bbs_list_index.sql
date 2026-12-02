@@ -39,6 +39,12 @@
 --    so the code change to list.php is what makes this index pay; until then it only
 --    serves the date window query in bbs/main.php (12 rows -> 1 row).
 --
+--    Correction, measured later the same day: that code change does not follow. The
+--    reply listing keeps ontop in its ORDER BY because topics and replies are mixed
+--    there, so the statement above is not one the pages run, and this index serves
+--    only bbs/main.php. The reply listing needs (SID, ontop DESC, sub_dt DESC)
+--    instead, see 2026-12-02_bbs_mixed_index.sql.
+--
 -- 4. What does not change: the reply lookup (WHERE TID = ?), the statistics counts
 --    (WHERE TID = 0) and the multi section search all stay on the single column TID
 --    index, measured within their noise. So TID, sub_dt and visible stay.

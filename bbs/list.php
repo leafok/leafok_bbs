@@ -139,8 +139,14 @@
 		// Query articles. $page_total comes from ceil() and so is a float, while
 		// LIMIT only takes integers
 		$err_prefix = "Query article list error: ";
+
+		// The reply listing has no TID to anchor bbs_list on, so bbs_mixed is the
+		// only index that can hand the rows over in the order asked for. The planner
+		// walks away from it once the offset grows and reads and sorts the whole
+		// section instead - 7.3 ms against 1.9 ms at offset 200. The hint cannot
+		// change which rows and in which order they come, only how they are found
 		$article_list = bbs_q($db_conn,
-			"SELECT * FROM bbs" . $where .
+			"SELECT * FROM bbs" . ($reply ? " FORCE INDEX (bbs_mixed)" : "") . $where .
 			" ORDER BY ontop DESC, " .
 			($reply ? "sub_dt DESC" : $sort_sql) .
 			" LIMIT ?, ?",

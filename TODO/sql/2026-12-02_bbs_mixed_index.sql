@@ -1,0 +1,106 @@
+-- bbs reply listing: a composite that carries the pinned topics first
+--
+-- Follows 2026-12-02_bbs_list_index.sql, which is applied. Measured on the live
+-- database (bbs = 27897 rows) and on a copy of it in a temporary table before
+-- applying; the statement below has since been applied to bbs.
+--
+-- 1. What the page asks for. bbs/list.php with ?reply=1 drops the "TID = 0"
+--    condition, so topics and replies come out in one list, newest first with the
+--    pinned topics above them:
+--
+--    SELECT * FROM bbs WHERE SID = 13 AND visible AND title LIKE '%的%'
+--          ORDER BY ontop DESC, sub_dt DESC LIMIT 0, 20;
+--
+--    now    range  bbs_list   Using where; Using filesort    7.5 ms
+--    after  range  bbs_mixed  Using index condition; Using where   0.46 ms
+--
+--    Neither existing composite can order this. bbs_list is (SID, TID, ontop,
+--    sub_dt) and TID is not constrained here, so the ordering columns sit behind a
+--    gap; the plan reads all 3318 rows of the busiest section and sorts them for a
+--    20 row page. On the clone, measured with EXPLAIN ANALYZE:
+--
+--    reply listing, no keyword    3318 rows read, filesort, 6.6 ms
+--    reply listing, '%的%'         3318 rows read, filesort, 6.5 ms
+--    reply listing, '%氢弹%'       3318 rows read, filesort, 5.8 ms, no match
+--    after the index, no keyword     20 rows read, no sort,   0.5 ms
+--    after the index, '%的%'         31 rows read, no sort,   0.5 ms
+--    after the index, '%氢弹%'     3318 rows read, no sort,   6.5 ms
+--
+--    The last line is the honest limit of this: when the keyword matches nothing the
+--    section still has to be walked to prove it. That is bounded by the section
+--    rather than by the board, which is the point.
+--
+-- 2. ontop is not dead weight here and cannot be dropped to reuse bbs_recent.
+--    Replies are never pinned - the write refuses anything but a topic
+--    (bbs/article_service_ontop.php: WHERE AID = $id AND TID = 0), and
+--    "SELECT count(*) FROM bbs WHERE TID > 0 AND ontop <> 0" is 0 - but topics
+--    appear in this same list, so removing the column would unpin them on screen.
+--
+--    What removing it would buy is nothing either. With ORDER BY sub_dt DESC alone
+--    the optimizer prefers the global sub_dt index backwards, which reads the newest
+--    articles of every section and filters on the way: 3.1 ms for a dense keyword,
+--    but 69.9 ms for one this section has none of, where the section scoped lookup
+--    takes 7.3 ms. A leading wildcard LIKE gives it a row estimate of 154 against the
+--    3318 it will visit, and LIMIT hides the difference.
+--
+-- 3. What does not change. The topic listing stays on bbs_list (0.3 ms on the clone,
+--    before and after), the sort=reply listing (ontop DESC, last_reply_dt DESC)
+--    measures 1.6 ms and would need a third composite this does not justify, and
+--    bbs_recent is not a prefix of this one because ontop sits in between, so it
+--    stays for the date window in bbs/main.php. The count statement of the same page,
+--    "SELECT count(*) ... WHERE SID = ? AND visible AND title LIKE ?", keeps reading
+--    the whole section, measured 3.9 ms; only the listing is fixed here.
+--
+-- 4. Cost. Building the index on all 27897 rows of the clone took 0.69 s. Against
+--    20 articles added in the last year the extra write work is not measurable; the
+--    previous note measured +7% for a net index change of the same size.
+--
+--    The column list and the rollback clause were both run against a copy of the
+--    table. ALGORITHM = INPLACE is not offered for a temporary table, so it was
+--    checked on the live table by the previous statement of this directory, which
+--    added two composites to bbs the same way; ADD INDEX on InnoDB is online there.
+
+ALTER TABLE `bbs`
+	ADD INDEX `bbs_mixed` (`SID`, `ontop` DESC, `sub_dt` DESC),
+	ALGORITHM = INPLACE, LOCK = NONE;
+
+-- Applied, and the reply listing of the busiest section measured against the same
+-- statement on the day it went in:
+--
+--   offset 0     bbs_mixed, no filesort, 31 index rows read      0.48 ms
+--   offset 100   bbs_mixed, no filesort, 338 rows read           1.12 ms
+--   offset 200   bbs_list, filesort, 3318 rows read              7.32 ms
+--   offset 200   bbs_mixed with FORCE INDEX, 797 rows read       1.85 ms
+--   offset 500   bbs_list, filesort, 3318 rows read              7.09 ms
+--   offset 500   bbs_mixed with FORCE INDEX, 1723 rows read      3.62 ms
+--   no match at all in the section, 3318 rows, no filesort      7.19 ms
+--   the page's own count(*), which reads the section whatever    4.66 ms
+--
+-- The unforced plan at offset 0 reports type=range, key_len=2 rather than the type=ref
+-- this note first expected: the range optimizer is the one that picks the index when an
+-- ordered access with a LIMIT is what is wanted. key_len=2 is SID alone, so the rows
+-- come out of the index in the ORDER BY already, and EXPLAIN ANALYZE shows it stopped
+-- after 31 of the 3318 the estimate names. FORCING the same index reports type=ref,
+-- which is the same access path with a different label.
+--
+-- What the measurements settle: the deep pages of bbs/list.php do need the hint, so the
+-- reply branch carries FORCE INDEX (bbs_mixed) there, and no further index is warranted.
+-- Pages 1 through about 5 keep the same plan with or without it, and the row and order
+-- content of 35 sampled pages, offset 0 to 3000 across four keywords, was identical.
+--
+-- EXPLAIN SELECT * FROM bbs FORCE INDEX (bbs_mixed)
+--         WHERE SID = 13 AND visible AND title LIKE '%的%'
+--         ORDER BY ontop DESC, sub_dt DESC LIMIT 200, 20;
+-- SHOW INDEX FROM bbs WHERE Key_name = 'bbs_mixed';
+--
+-- Descending indexes need MySQL 8.0 or newer; the server here is 8.4. The index stays
+-- useful even though bbs_recent also begins with SID: main.php's date window runs on
+-- bbs_recent (0.14 ms, its ORDER BY is not index served and the window holds a handful
+-- of rows), and the topic listing stays on bbs_list.
+--
+-- Rollback: the hint is part of the statement, so dropping the index without it makes
+-- the reply listing fail with "Key 'bbs_mixed' doesn't exist". Both go together:
+--
+-- ALTER TABLE `bbs`
+--	DROP INDEX `bbs_mixed`,
+--	ALGORITHM = INPLACE, LOCK = NONE;
