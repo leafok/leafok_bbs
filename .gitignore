@@ -1,22 +1,44 @@
-CVS
+# Legacy version-control metadata
+CVS/
 .cvsignore
-/bbs/cache
-/bbs/doc/history
-/bbs/doc/license
-/bbs/upload
-/bbs/images/face/upload_photo
-/conf
-/export_xml
-/gen_ex/[0-9]*
-/gen_ex/pack
-/gen_ex/static
-/gen_ex/attachment
+
+# Runtime data: caches, uploads, logs and the raw XML export feed
+/bbs/cache/
+/bbs/upload/
+/bbs/doc/history/
+/bbs/doc/license/
+/bbs/images/face/upload_photo/
+/stat/
+/export_xml/
+*.log
+
+# Generated "best of" (excerpt) output
+/gen_ex/[0-9]*/
+/gen_ex/pack/
+/gen_ex/static/
+/gen_ex/attachment/
 /gen_ex/index.html
-/images
-/node_modules
-/scripts
-/stat
-/vendor
-/www
+
+# Site-specific deployment files (branding, portal and local configuration);
+# sample configuration lives in TODO/conf and is tracked.
+/conf/
+/images/
+/www/
 /index.php
 /robots.txt
+
+# Third-party dependencies (composer.lock / package-lock.json are tracked)
+/node_modules/
+/vendor/
+
+# Editor, OS and patch noise
+.DS_Store
+Thumbs.db
+/.idea/
+/.vscode/
+*.swp
+*~
+*.bak
+*.orig
+*.rej
+

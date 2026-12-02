@@ -3,6 +3,8 @@
 # Access rules for the document root of LeafOK BBS.
 # The rules only need mod_rewrite (AllowOverride FileInfo), no other override,
 # so the file stays usable on hosts with a restricted AllowOverride setting.
+# Do not add Options/Require/DirectoryIndex here: those need other overrides
+# and would make Apache reject the whole file on such hosts.
 #
 <IfModule mod_rewrite.c>
 RewriteEngine On
@@ -14,19 +16,28 @@ RewriteEngine On
 # manage/ is deliberately not listed: it is the authenticated admin UI.
 # tests/ is CLI-only; individual case files also refuse web requests, but the
 # directory rule keeps fixtures and future additions unreachable as well.
-RewriteRule ^(?:conf|Dockerfile|export_xml|lib|scripts|tests|TODO|vendor)(?:/|$) - [F,L,NC]
+RewriteRule ^(?:CVS|conf|Dockerfile|export_xml|lib|scripts|tests|TODO|vendor)(?:/|$) - [F,L,NC]
 
 # Page cache and the raw attachment store must not be reachable over HTTP:
 # the cache holds per user fragments and attachments are only served through
 # bbs/dl_file.php, which enforces the check/deny/deleted flags of upload_file.
 RewriteRule ^bbs/(?:cache|upload)(?:/|$) - [F,L,NC]
 
+# Non-public material kept under the public doc tree (nothing links to it).
+RewriteRule ^bbs/doc/(?:history|license)(?:/|$) - [F,L,NC]
+
 # Deny version control, deployment and other dot files. /.well-known/ is
 # excluded so ACME HTTP-01 challenge files stay reachable.
-RewriteRule (?:^|/)\.(?!well-known(?:/|$)) - [F,L]
+RewriteRule (?:^|/)\.(?!well-known(?:/|$)) - [F,L,NC]
 
 # Deny helper, documentation, data and deployment files wherever they live.
 RewriteRule \.(?:inc(?:\.php)?|log|md|sql|sh|conf|lock|ya?ml)$ - [F,L,NC]
+
+# Deny editor/backup copies that would otherwise be served as plain source.
+RewriteRule (?:\.(?:bak|old|orig|rej|sw[pon]|tmp|save|dist|sample|example)|~)$ - [F,L,NC]
+
+# Deny error logs some hosts drop inside the tree (optionally rotated).
+RewriteRule (?:^|/)(?:error_log|access_log|php_errorlog)(?:\.\d+)?$ - [F,L,NC]
 
 # View templates are included by PHP and must never be requested directly.
 RewriteRule \.view\.php$ - [F,L,NC]

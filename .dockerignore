@@ -1,25 +1,59 @@
+# Version control metadata and ignore files
 .git
 .gitignore
+.dockerignore
 CVS
 .cvsignore
+
+# Docker/Compose definitions are supplied at build time, not needed in context
 /Dockerfile/dockerfile.*
 /docker-compose.yml
+
+# Runtime data (recreated inside the image; never part of the build context)
 /bbs/cache
+/bbs/upload
 /bbs/doc/history
 /bbs/doc/license
-/bbs/upload
 /bbs/images/face/upload_photo
-/conf
+/stat
+
+# Generated excerpt output (only the gen_ex stylesheets are shipped)
 /gen_ex/[0-9]*
 /gen_ex/pack
 /gen_ex/static
 /gen_ex/attachment
 /gen_ex/index.html
-/images
-/node_modules
-/scripts
-/stat
-/vendor
+
+# Raw XML export feed consumed by Solr
+/export_xml
+
+# Site-specific files and secrets; configuration is mounted at runtime
+/conf
 /www
+/images
 /index.php
 /robots.txt
+/scripts
+
+# Development-only assets, not needed in the runtime image
+/tests
+/TODO
+/.github
+
+# Dependencies are rebuilt from the lock files in dedicated build stages
+/node_modules
+/vendor
+
+# Editor, OS and patch noise
+**/.DS_Store
+**/Thumbs.db
+**/.idea
+**/.vscode
+**/*.swp
+**/*~
+**/*.bak
+**/*.orig
+**/*.rej
+**/*.log
+**/.env
+
