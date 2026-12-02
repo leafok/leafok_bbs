@@ -23,7 +23,8 @@ function photo_path(int $uid, mysqli $db_conn) : string | false
 
 	if ($photo_id != 999)
 	{
-		$path = "images/face/" . str_repeat("0", 3 - strlen($photo_id)) . $photo_id . ".gif";
+		// Padded the same way as the id list rendered by facelist.view.php
+		$path = "images/face/" . str_pad((string) $photo_id, 3, "0", STR_PAD_LEFT) . ".gif";
 	}
 	else
 	{

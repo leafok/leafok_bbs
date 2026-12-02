@@ -69,6 +69,10 @@
 	{
 		$result_set["return"]["code"] = -1;
 		$result_set["return"]["message"] = "用户不存在";
+
+		mysqli_free_result($rs);
+		mysqli_close($db_conn);
+		exit(json_encode($result_set));
 	}
 	mysqli_free_result($rs);
 

@@ -3,6 +3,7 @@
 	require_once "../lib/db_open.inc.php";
 	require_once "../lib/lml.inc.php";
 	require_once "../lib/str_process.inc.php";
+	require_once "../lib/upload.inc.php";
 	require_once "./article_op.inc.php";
 	require_once "./session_init.inc.php";
 	require_once "./check_sub.inc.php";
@@ -398,7 +399,8 @@
 
 	// Get upload quota and used space
 	$atta_id_list = array(-1);
-	$attachment_count = (isset($_FILES['attachment']['error']) ? count($_FILES['attachment']['error']) : 0);
+	$attachments = normalize_uploaded_files($_FILES['attachment'] ?? array());
+	$attachment_count = count($attachments);
 	if ($attachment_count > $BBS_upload_count_limit)
 	{
 		$result_set["return"]["code"] = -1;
@@ -434,7 +436,7 @@
 		}
 		mysqli_free_result($rs);
 
-		$sql = "SELECT COUNT(size) AS upload_used FROM upload_file WHERE UID = " . $_SESSION["BBS_uid"] .
+		$sql = "SELECT IFNULL(SUM(size), 0) AS upload_used FROM upload_file WHERE UID = " . $_SESSION["BBS_uid"] .
 				" AND deleted = 0";
 
 		$rs = mysqli_query($db_conn, $sql);
@@ -455,9 +457,9 @@
 	}
 
 	// Validate attachments
-	for ($i = 0; $i < $attachment_count; $i++)
+	foreach ($attachments as $index => $attachment)
 	{
-		if (!isset($_FILES['attachment']['error'][$i]) || $_FILES['attachment']['error'][$i] != UPLOAD_ERR_OK)
+		if ($attachment['error'] != UPLOAD_ERR_OK)
 		{
 			$result_set["return"]["code"] = -1;
 			array_push($result_set["return"]["errorFields"], array(
@@ -469,8 +471,12 @@
 			exit(json_encode($result_set));
 		}
 
-		$filesize = intval($_FILES['attachment']['size'][$i]);
-		$filename = basename((string) $_FILES['attachment']['name'][$i]);
+		$filesize = intval($attachment['size']);
+		$filename = basename((string) $attachment['name']);
+
+		// Sanitized once here so the store loop below reads the same values
+		$attachments[$index]['size'] = $filesize;
+		$attachments[$index]['name'] = $filename;
 
 		if ($filesize > 0)
 		{
@@ -525,7 +531,7 @@
 			}
 
 			$finfo = new finfo(FILEINFO_MIME_TYPE);
-			$mime_type = $finfo->file($_FILES['attachment']['tmp_name'][$i]);
+			$mime_type = $finfo->file($attachment['tmp_name']);
 			$real_ext = array_search($mime_type, array(
 					'txt' => 'text/plain',
 					'bmp' => 'image/x-ms-bmp',
@@ -552,14 +558,11 @@
 	}
 
 	// Store attachments
-	for ($i = 0; $i < $attachment_count; $i++)
+	foreach ($attachments as $attachment)
 	{
-		$filesize = intval($_FILES['attachment']['size'][$i]);
-		$filename = basename((string) $_FILES['attachment']['name'][$i]);
-
 		$sql = "INSERT INTO upload_file(UID, size, filename, `check`) VALUES(" .
-				$_SESSION["BBS_uid"] . ", $filesize, '" .
-				mysqli_real_escape_string($db_conn, $filename) . "', 0)";
+				$_SESSION["BBS_uid"] . ", " . $attachment['size'] . ", '" .
+				mysqli_real_escape_string($db_conn, $attachment['name']) . "', 0)";
 
 		$rs = mysqli_query($db_conn, $sql);
 		if ($rs == false)
@@ -575,7 +578,7 @@
 		array_push($atta_id_list, $attachment_id);
 
 		$file_path = "upload/" . $attachment_id;
-		if(!move_uploaded_file($_FILES['attachment']['tmp_name'][$i], $file_path))
+		if(!move_uploaded_file($attachment['tmp_name'], $file_path))
 		{
 			$result_set["return"]["code"] = -2;
 			$result_set["return"]["message"] = "Copy file error";

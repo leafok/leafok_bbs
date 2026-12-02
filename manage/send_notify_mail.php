@@ -15,6 +15,14 @@
 	require_once "../lib/db_open.inc.php";
 	require_once "../lib/send_mail.inc.php";
 
+	$result_set = array(
+		"return" => array(
+			"code" => 0,
+			"message" => "",
+			"errorFields" => array(),
+		)
+	);
+
 	// Begin transaction
 	$rs = mysqli_query($db_conn, "SET autocommit=0");
 	if ($rs == false)

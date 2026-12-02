@@ -12,6 +12,7 @@
 	$xsl_file = get_theme_file('xsl/1');
 
 	$title = htmlspecialchars($result_set["data"]["title"], ENT_HTML401, 'UTF-8');
+	$section_title = htmlspecialchars((string) $result_set["data"]["section_title"], ENT_HTML401, 'UTF-8');
 
 	header('Content-Type: text/xml; charset=UTF-8');
 
@@ -21,7 +22,7 @@
 	<Topic>
 		<Subject>
 			<SectionId>{$result_set["data"]["sid"]}</SectionId>
-			<SectionTitle>{$result_set["data"]["section_title"]}</SectionTitle>
+			<SectionTitle>{$section_title}</SectionTitle>
 			<TopicId>{$result_set["data"]["id"]}</TopicId>
 			<TopicTitle>{$title}</TopicTitle>
 		</Subject>

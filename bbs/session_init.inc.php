@@ -94,16 +94,26 @@ if (!defined("_BBS_SESSION_INIT_"))
 		"samesite"	=> "Lax",
 	);
 
+	// A returning visitor carries the cookie already, so session_start() leaves it
+	// untouched and the refresh below keeps the expiry sliding. For a new visitor
+	// session_start() sends it with these same attributes, where a second copy
+	// would only be a duplicate header.
+	$BBS_cookie_returning = (string) ($_COOKIE[session_name()] ?? "") !== "";
+
 	session_set_cookie_params($BBS_session_cookie_params);
 	session_cache_limiter("nocache");
 	session_start();
-	setcookie(session_name(), session_id(), array(
-		"expires"	=> time() + $BBS_session_lifetime,
-		"path"		=> "/",
-		"secure"	=> $BBS_session_cookie_params["secure"],
-		"httponly"	=> true,
-		"samesite"	=> "Lax",
-	));
+
+	if ($BBS_cookie_returning)
+	{
+		setcookie(session_name(), session_id(), array(
+			"expires"	=> time() + $BBS_session_lifetime,
+			"path"		=> "/",
+			"secure"	=> $BBS_session_cookie_params["secure"],
+			"httponly"	=> true,
+			"samesite"	=> "Lax",
+		));
+	}
 
 	if (!isset($_SESSION["BBS_uid"]))
 	{

@@ -12,7 +12,7 @@
 		),
 	);
 
-	$p_id = ($_GET["p_id"] ? intval($_GET["p_id"]) : 0);
+	$p_id = (isset($_GET["p_id"]) ? intval($_GET["p_id"]) : 0);
 	$enable = (isset($_GET["enable"]) && $_GET["enable"] == "1");
 
 	if (!$_SESSION["BBS_priv"]->checklevel(P_ADMIN_M | P_ADMIN_S))

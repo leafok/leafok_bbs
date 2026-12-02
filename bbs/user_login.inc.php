@@ -21,19 +21,21 @@ function load_user_info($uid, $db_conn)
 		$life = $row["life"];
 		$last_login_dt = $row["last_login_dt"];
 		$_SESSION["BBS_user_tz"] = new DateTimeZone($row["user_timezone"] != "" ? $row["user_timezone"] : $BBS_timezone);
-
-		if (!in_array($life, $BBS_life_immortal) &&
-			time() - $last_login_dt > 60 * 60 * 24 * $life)
-		{
-			return (-3); //Dead
-		}
 	}
 	else
 	{
+		mysqli_free_result($rs);
 		return (-1); //Data not found
 	}
 
+	// Free the result set before any early return so no read is left open
 	mysqli_free_result($rs);
+
+	if (!in_array($life, $BBS_life_immortal) &&
+		time() - $last_login_dt > 60 * 60 * 24 * $life)
+	{
+		return (-3); //Dead
+	}
 
 	$_SESSION["BBS_priv"]->loadpriv($uid, $db_conn);
 

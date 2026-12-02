@@ -25,7 +25,6 @@
 	if ($row = mysqli_fetch_array($rs))
 	{
 		$filename = $row["filename"];
-		$size = $row["size"];
 		$check = $row["check"];
 		$url = "./upload/$aid";
 	}
@@ -61,8 +60,7 @@
 	}
 
 	header("Content-type: application/octet-stream");
-	header("Accept-Ranges: bytes");
-	header("Accept-Length: " . filesize($url));
+	header("Content-Length: " . filesize($url));
 
 	// The stored name is user supplied: keep a quote-free ASCII fallback for old
 	// clients and carry the real name in the RFC 5987 parameter

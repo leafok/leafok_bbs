@@ -74,6 +74,7 @@ npm install
   - 根据需要更新主机名、端口、认证信息和路径
   - 将 `TODO/solr/schema.json` 中的架构导入到核心 `lbbs`
   - 使用PHP扩展安装工具PIE安装pecl/solr扩展
+  - 为 `scripts/export_xml_to_solr.sh` 索引任务，复制 `TODO/conf/solr.conf.sh` 到 `conf/solr.conf.sh` 并填入相同的连接信息
 
 ### 4. 站点个性化配置
 - 修改 `lib/common.inc.php` 文件

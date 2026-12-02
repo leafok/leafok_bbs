@@ -76,7 +76,7 @@ for ($n = $first; $n < $first + $pagen && $n <= $total_face; )
 <?php
 	for ($i = 0; $i < 2 && $n <= $total_face; $i++)
 	{
-		$face_id = str_repeat("0", 3 - strlen($n)) . $n;
+		$face_id = str_pad((string) $n, 3, "0", STR_PAD_LEFT);
 ?>
 		<td><?= $face_id; ?></td><td><a class="s7" href="#" onclick="return setTextOfTextfield('photo', '<?= $face_id; ?>');"><img src="images/face/<?= $face_id; ?>.gif" border="0"></td>
 <?php

@@ -2,6 +2,7 @@
 	require_once "../lib/db_open.inc.php";
 	require_once "../lib/lml.inc.php";
 	require_once "../lib/str_process.inc.php";
+	require_once "../lib/upload.inc.php";
 	require_once "./session_init.inc.php";
 	require_once "./check_sub.inc.php";
 
@@ -80,8 +81,9 @@
 	}
 
 	// Validate photo file
-	$photo_file_count = (isset($_FILES['photo_file']['error']) ? count($_FILES['photo_file']['error']) : 0);
-	if ($photo_file_count > 1)
+	$photo_files = normalize_uploaded_files($_FILES['photo_file'] ?? array());
+
+	if (count($photo_files) > 1)
 	{
 		$result_set["return"]["code"] = -1;
 		array_push($result_set["return"]["errorFields"], array(
@@ -94,9 +96,11 @@
 	}
 
 	// Store photo file
-	for ($i = 0; $i < $photo_file_count; $i++)
+	$photo_uploaded = false;
+	$ext = "";
+	foreach ($photo_files as $photo_file)
 	{
-		if (!isset($_FILES['photo_file']['error'][$i]) || $_FILES['photo_file']['error'][$i] != UPLOAD_ERR_OK)
+		if ($photo_file['error'] != UPLOAD_ERR_OK)
 		{
 			$result_set["return"]["code"] = -1;
 			array_push($result_set["return"]["errorFields"], array(
@@ -108,8 +112,9 @@
 			exit(json_encode($result_set));
 		}
 
-		$filesize = $_FILES['photo_file']['size'][$i];
-		$filename = $_FILES['photo_file']['name'][$i];
+		$filesize = $photo_file['size'];
+		$filename = $photo_file['name'];
+		$tmp_name = $photo_file['tmp_name'];
 
 		if ($filesize <= 0)
 		{
@@ -151,7 +156,7 @@
 		}
 
 		$finfo = new finfo(FILEINFO_MIME_TYPE);
-		$mime_type = $finfo->file($_FILES['photo_file']['tmp_name'][$i]);
+		$mime_type = $finfo->file($tmp_name);
 		$real_ext = array_search($mime_type, array(
 				'bmp' => 'image/x-ms-bmp',
 				'jpg' => 'image/jpeg',
@@ -172,7 +177,7 @@
 			exit(json_encode($result_set));
 		}
 
-		if (($size = getimagesize($_FILES['photo_file']['tmp_name'][$i]))==NULL)
+		if (($size = getimagesize($tmp_name))==NULL)
 		{
 			$result_set["return"]["code"] = -1;
 			array_push($result_set["return"]["errorFields"], array(
@@ -198,7 +203,7 @@
 
 		$file_path = "images/face/upload_photo/face_" . $_SESSION["BBS_uid"] . "." . $ext;
 
-		if(!move_uploaded_file($_FILES['photo_file']['tmp_name'][$i], $file_path))
+		if(!move_uploaded_file($tmp_name, $file_path))
 		{
 			$result_set["return"]["code"] = -2;
 			$result_set["return"]["message"] = "Copy file error";
@@ -206,6 +211,8 @@
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
 		}
+
+		$photo_uploaded = true;
 	}
 
 	// Secure SQL statement
@@ -216,7 +223,7 @@
 
 	$sql = "UPDATE user_pubinfo SET user_timezone = '$user_tz', introduction = '$introduction', ".
 		"sign_1 = '$sign_1', sign_2 = '$sign_2', sign_3 = '$sign_3', ".
-		($photo_file_count > 0 ? "photo = 999, photo_enable = 0, photo_ext='$ext'" : "photo = $photo") .
+		($photo_uploaded ? "photo = 999, photo_enable = 0, photo_ext='$ext'" : "photo = $photo") .
 		" WHERE UID=" . $_SESSION["BBS_uid"];
 
 	$rs = mysqli_query($db_conn, $sql);

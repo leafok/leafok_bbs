@@ -19,12 +19,14 @@
 	$section_path = ($result_set["data"]["ex_dir"] != null ? str_repeat("../", substr_count($result_set["data"]["ex_dir"], "/")) : "");
 
 	$title = htmlspecialchars($result_set["data"]["title"], ENT_HTML401, 'UTF-8');
+	$section_title = htmlspecialchars((string) $result_set["data"]["section_title"], ENT_HTML401, 'UTF-8');
+	$ex_name = htmlspecialchars((string) $result_set["data"]["ex_name"], ENT_HTML401, 'UTF-8');
 
 	$ex_dir_link = "";
 	if ($result_set["data"]["ex_dir"] != null)
 	{
 		$ex_dir_link = <<<HTML
-		&gt;&gt;<a href="index.html">{$result_set["data"]["ex_name"]}</a>
+		&gt;&gt;<a href="index.html">{$ex_name}</a>
 		HTML;
 	}
 
@@ -81,7 +83,7 @@
 			<table border="0" cellpadding="0" cellspacing="0" width="1050">
 				<tr>
 					<td>
-						<a href="{$section_path}../index.html">{$BBS_name}精华区</a>&gt;&gt;<a href="{$section_path}index.html">{$result_set["data"]["section_title"]}</a>{$ex_dir_link}
+						<a href="{$section_path}../index.html">{$BBS_name}精华区</a>&gt;&gt;<a href="{$section_path}index.html">{$section_title}</a>{$ex_dir_link}
 					</td>
 				</tr>
 				<tr bgcolor="#d0d3F0" height="25">

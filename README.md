@@ -74,6 +74,7 @@ npm install
   - Update hostname, port, authentication, and path as needed
   - Import schema from `TODO/solr/schema.json` into core `lbbs`
   - Install pecl/solr extension with PIE
+  - For the `scripts/export_xml_to_solr.sh` indexing job, copy `TODO/conf/solr.conf.sh` to `conf/solr.conf.sh` and set the same connection details
 
 ### 4. Site Customization
 - Modify `lib/common.inc.php` for site-specific configurations

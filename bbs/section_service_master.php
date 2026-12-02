@@ -103,6 +103,7 @@
 
 	// Check section status
 	$sql = "SELECT SID FROM section_config INNER JOIN section_class
+			ON section_config.CID = section_class.CID
 			WHERE SID = $sid AND section_config.enable AND section_class.enable";
 
 	$rs = mysqli_query($db_conn, $sql);
