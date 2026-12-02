@@ -351,7 +351,8 @@ ALTER TABLE `bbs`
   ADD KEY `sub_dt` (`sub_dt`),
   ADD KEY `title` (`title`(10)),
   ADD KEY `old_SID` (`old_SID`),
-  ADD KEY `SID` (`SID`),
+  ADD KEY `bbs_list` (`SID`, `TID`, `ontop` DESC, `sub_dt` DESC),
+  ADD KEY `bbs_recent` (`SID`, `sub_dt`),
   ADD KEY `TID` (`TID`),
   ADD KEY `last_reply_UID` (`last_reply_UID`);
 

@@ -1,6 +1,7 @@
 <?php
 	require_once "../lib/db_open.inc.php";
 	require_once "../lib/lml.inc.php";
+	require_once "../lib/origin.inc.php";
 	require_once "./session_init.inc.php";
 	require_once "./theme.inc.php";
 
@@ -157,7 +158,10 @@
 	}
 	mysqli_free_result($rs);
 
-	if (!$sent && count($unread_mid_list) > 1)
+	// Clearing the page is the only write this page does, and it stays a GET
+	// because the page is a listing. A request whose source names another host, an
+	// image tag on somebody else's site, shows the messages but leaves them unread
+	if (!$sent && count($unread_mid_list) > 1 && !bbs_source_mismatch())
 	{
 		$sql = "UPDATE bbs_msg SET new = 0 WHERE MID IN (" .
 				implode(",", $unread_mid_list) .

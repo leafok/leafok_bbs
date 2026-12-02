@@ -1,8 +1,13 @@
 <?php
 	require_once "../lib/db_open.inc.php";
+	require_once "../lib/origin.inc.php";
 	require_once "../bbs/session_init.inc.php";
 
 	force_login();
+
+	// Approving or denying a file is a write, so it arrives from the list page as
+	// a form rather than as a link any other site can point at
+	bbs_guard_write();
 
 	$result_set = array(
 		"return" => array(
@@ -12,8 +17,8 @@
 		),
 	);
 
-	$aid = (isset($_GET["aid"]) ? intval($_GET["aid"]) : 0);
-	$enable = (isset($_GET["enable"]) && $_GET["enable"] == "1");
+	$aid = (isset($_POST["aid"]) ? intval($_POST["aid"]) : 0);
+	$enable = (isset($_POST["enable"]) && $_POST["enable"] == "1");
 
 	if (!$_SESSION["BBS_priv"]->checklevel(P_ADMIN_M | P_ADMIN_S))
 	{

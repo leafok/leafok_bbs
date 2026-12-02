@@ -55,6 +55,7 @@
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <title>BBS头像审核</title>
 <link rel="stylesheet" href="css/default.css" type="text/css">
+<script src="js/bbs_post.js"></script>
 </head>
 <body>
 <center>
@@ -85,8 +86,8 @@
 				<img src="../bbs/images/face/upload_photo/face_<?= $user_photo["uid"] . "." . $user_photo["photo_ext"]; ?>">
 			</td>
 			<td align="middle">
-				<a href="photo_process.php?enable=1&p_id=<?= $user_photo["uid"]; ?>">通过</a><br>
-				<a href="photo_process.php?enable=0&p_id=<?= $user_photo["uid"]; ?>" onclick="return window.confirm('真的要拒绝吗？');">拒绝</a>
+				<a href="#" onclick="return bbs_post('photo_process.php', {p_id: <?= intval($user_photo["uid"]); ?>, enable: 1});">通过</a><br>
+				<a href="#" onclick="return bbs_post('photo_process.php', {p_id: <?= intval($user_photo["uid"]); ?>, enable: 0}, '真的要拒绝吗？');">拒绝</a>
 			</td>
 		</tr>
 <?php

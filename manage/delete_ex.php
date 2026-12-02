@@ -1,9 +1,14 @@
 <?php
 	require_once "../lib/db_open.inc.php";
 	require_once "../lib/dir.inc.php";
+	require_once "../lib/origin.inc.php";
 	require_once "../bbs/session_init.inc.php";
 
 	force_login();
+
+	// This empties every generated excerpt on the site, so it arrives as a form
+	// with the visitor's confirmation instead of as a link any other page can load
+	bbs_guard_write();
 
 	if (!$_SESSION["BBS_priv"]->checklevel(P_ADMIN_M | P_ADMIN_S))
 	{

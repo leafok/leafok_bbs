@@ -57,6 +57,7 @@
 		<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 		<title>BBS附件审核</title>
 		<link rel="stylesheet" href="css/default.css" type="text/css">
+		<script src="js/bbs_post.js"></script>
 	</head>
 	<body>
 		<p align="center" style="FONT-WEIGHT: bold; FONT-SIZE: 16px; COLOR: red; FONT-FAMILY: 楷体">
@@ -95,8 +96,8 @@
 						<a href="/bbs/dl_file.php?aid=<?= $upload_file["aid"]; ?>&force=1" target=_blank><?= htmlspecialchars($upload_file["filename"], ENT_HTML401, 'UTF-8'); ?></a> (<?= $upload_file["size"]; ?>字节)
 					</td>
 					<td align="middle">
-						<a href="upload_process.php?enable=1&aid=<?= $upload_file["aid"]; ?>">通过</a>&nbsp;&nbsp;&nbsp;&nbsp;
-						<a href="upload_process.php?enable=0&aid=<?= $upload_file["aid"]; ?>" onclick="return window.confirm('真的要删除吗？');">删除</a>
+						<a href="#" onclick="return bbs_post('upload_process.php', {aid: <?= intval($upload_file["aid"]); ?>, enable: 1});">通过</a>&nbsp;&nbsp;&nbsp;&nbsp;
+						<a href="#" onclick="return bbs_post('upload_process.php', {aid: <?= intval($upload_file["aid"]); ?>, enable: 0}, '真的要删除吗？');">删除</a>
 					</td>
 				</tr>
 <?php

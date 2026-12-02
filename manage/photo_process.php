@@ -1,8 +1,12 @@
 <?php
 	require_once "../lib/db_open.inc.php";
+	require_once "../lib/origin.inc.php";
 	require_once "../bbs/session_init.inc.php";
 
 	force_login();
+
+	// A moderated photo is a write, so it arrives from the list page as a form
+	bbs_guard_write();
 
 	$result_set = array(
 		"return" => array(
@@ -12,8 +16,8 @@
 		),
 	);
 
-	$p_id = (isset($_GET["p_id"]) ? intval($_GET["p_id"]) : 0);
-	$enable = (isset($_GET["enable"]) && $_GET["enable"] == "1");
+	$p_id = (isset($_POST["p_id"]) ? intval($_POST["p_id"]) : 0);
+	$enable = (isset($_POST["enable"]) && $_POST["enable"] == "1");
 
 	if (!$_SESSION["BBS_priv"]->checklevel(P_ADMIN_M | P_ADMIN_S))
 	{

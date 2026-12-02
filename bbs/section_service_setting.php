@@ -1,8 +1,11 @@
 <?php
 	require_once "../lib/db_open.inc.php";
 	require_once "../lib/str_process.inc.php";
+	require_once "../lib/cache_ver.inc.php";
 	require_once "./session_init.inc.php";
 	require_once "./check_sub.inc.php";
+	require_once "../lib/origin.inc.php";
+	bbs_guard_write_origin();
 
 	$data = json_decode(file_get_contents("php://input"), true);
 
@@ -289,4 +292,8 @@
 	}
 
 	mysqli_close($db_conn);
+
+	// Names and sort order appear in every cached section list and menu
+	bbs_cache_bump();
+
 	exit(json_encode($result_set));

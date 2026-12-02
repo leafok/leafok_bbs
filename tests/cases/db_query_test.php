@@ -1,0 +1,181 @@
+<?php
+	if (PHP_SAPI !== "cli")
+	{
+		http_response_code(404);
+		exit();
+	}
+
+	// ../conf/db_conn.conf.php is resolved from the working directory
+	chdir(BBS_DIR);
+
+	require_once BBS_ROOT . "/lib/db_open.inc.php";
+	require_once BBS_ROOT . "/lib/db_query.inc.php";
+
+	// Reads only: the one statement that changes anything runs on a temporary
+	// table, which belongs to this connection and disappears with it
+	function db_query_conn() : mysqli
+	{
+		static $conn = null;
+
+		if ($conn == null)
+		{
+			$conn = db_open();
+		}
+
+		return $conn;
+	}
+
+	return array(
+		"bbs_q returns the same rows as the same statement without parameters" => function () {
+			$db = db_query_conn();
+
+			$text = array();
+			$rs = mysqli_query($db, "SELECT AID, title FROM bbs WHERE SID = 4 AND TID = 0 ORDER BY AID LIMIT 5");
+			while ($rs != false && $row = mysqli_fetch_array($rs, MYSQLI_ASSOC))
+			{
+				array_push($text, $row["AID"] . "|" . $row["title"]);
+			}
+			if ($rs != false)
+			{
+				mysqli_free_result($rs);
+			}
+
+			$bound = array();
+			foreach (bbs_q($db, "SELECT AID, title FROM bbs WHERE SID = ? AND TID = 0 ORDER BY AID LIMIT 5", array(4)) as $row)
+			{
+				array_push($bound, $row["AID"] . "|" . $row["title"]);
+			}
+
+			assert_same($text, $bound, "the rows are identical");
+			assert_true(count($bound) > 0, "the sample section has articles to compare");
+
+			// Prepared statements carry the column type, where the text protocol
+			// returned every column as a string
+			$typed = bbs_q($db, "SELECT AID FROM bbs WHERE SID = ? ORDER BY AID LIMIT 1", array(4));
+			assert_true(is_int($typed[0]["AID"]), "an integer column comes back as an int");
+		},
+		"bbs_q_value reads the first column of the first row" => function () {
+			$db = db_query_conn();
+
+			$count = bbs_q_value($db, "SELECT count(*) FROM bbs WHERE SID = ?", array(4));
+			$plain = mysqli_fetch_array(mysqli_query($db, "SELECT count(*) AS c FROM bbs WHERE SID = 4"))["c"];
+
+			assert_same((string) $plain, (string) $count, "the count matches the unparameterized one");
+		},
+		"an empty result is an empty list, a null row and a null value" => function () {
+			$db = db_query_conn();
+
+			// No article can have a negative section id
+			assert_same(array(), bbs_q($db, "SELECT AID FROM bbs WHERE SID = ?", array(-1)),
+				"no rows comes back as an empty array");
+			assert_same(null, bbs_q_one($db, "SELECT AID FROM bbs WHERE SID = ?", array(-1)),
+				"no row comes back as null");
+			assert_same(null, bbs_q_value($db, "SELECT AID FROM bbs WHERE SID = ?", array(-1)),
+				"no value comes back as null");
+		},
+		"bbs_q_one returns the first row" => function () {
+			$db = db_query_conn();
+
+			$row = bbs_q_one($db, "SELECT SID, title FROM bbs WHERE SID = ? AND TID = 0 ORDER BY AID LIMIT 2", array(4));
+
+			assert_true(is_array($row), "a row is returned");
+			assert_same(array("SID", "title"), array_keys($row), "only the requested columns come back");
+		},
+		"a quote in a parameter is data, not syntax" => function () {
+			$db = db_query_conn();
+
+			// Interpolated, this would have closed the string literal and matched
+			// every row of the table
+			$rows = bbs_q($db, "SELECT AID FROM bbs WHERE title LIKE ?", array("%' OR 1=1 --%"));
+
+			assert_same(array(), $rows, "the injection shaped pattern matches no title");
+		},
+		"a failed statement raises BbsDbError and keeps the statement out of the message" => function () {
+			$db = db_query_conn();
+			$sql = "SELECT * FROM this_table_does_not_exist WHERE SID = ?";
+
+			try
+			{
+				bbs_q($db, $sql, array(1));
+				fail_test("a missing table must raise");
+			}
+			catch (BbsDbError $e)
+			{
+				assert_true($e->getMessage() !== "", "the driver error is reported");
+				assert_not_contains("SELECT", $e->getMessage(), "the statement is not in the client visible message");
+				assert_same($sql, $e->sql, "the statement is kept for the log");
+			}
+		},
+		"a mismatched parameter count is an error, not a fatal" => function () {
+			$db = db_query_conn();
+
+			try
+			{
+				bbs_q($db, "SELECT AID FROM bbs WHERE SID = ?", array());
+				fail_test("a missing parameter must raise");
+			}
+			catch (BbsDbError $e)
+			{
+				assert_contains("Wrong number of parameters", $e->getMessage(), "reported as a driver failure");
+			}
+		},
+		"a value the driver cannot bind is refused" => function () {
+			$db = db_query_conn();
+
+			// The driver would render these as the text "Array" or "Object id #n",
+			// so the statement would match nothing instead of saying it was asked
+			// wrongly
+			foreach (array("array" => array(1), "object" => new stdClass()) as $kind => $param)
+			{
+				try
+				{
+					bbs_q($db, "SELECT AID FROM bbs WHERE SID = ?", array($param));
+					fail_test("an unbindable " . $kind . " must raise");
+				}
+				catch (BbsDbError $e)
+				{
+					assert_contains("Unsupported parameter type: " . $kind, $e->getMessage(),
+						"the " . $kind . " is named in the failure");
+				}
+			}
+		},
+		"bbs_q_exec reports affected rows and the inserted id" => function () {
+			$db = db_query_conn();
+
+			bbs_q_exec($db, "CREATE TEMPORARY TABLE bbs_q_test (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, tag VARCHAR(20))");
+
+			try
+			{
+				assert_same(1, bbs_q_exec($db, "INSERT INTO bbs_q_test (tag) VALUES (?)", array("first")),
+					"an insert reports the row it added");
+				assert_same(1, bbs_insert_id($db), "the auto increment id is reported");
+
+				assert_same(2, bbs_q_exec($db, "INSERT INTO bbs_q_test (tag) VALUES (?), (?)", array("a", "b")),
+					"a multi row insert reports both rows");
+				assert_same(3, bbs_q_exec($db, "UPDATE bbs_q_test SET tag = ?", array("all")),
+					"an update reports the rows it changed");
+				assert_same(0, bbs_q_exec($db, "UPDATE bbs_q_test SET tag = ? WHERE id = ?", array("none", 999)),
+					"an update that matches nothing reports zero");
+				assert_same(3, bbs_q_exec($db, "DELETE FROM bbs_q_test WHERE id > ?", array(0)),
+					"a delete reports the rows it removed");
+			}
+			finally
+			{
+				bbs_q_exec($db, "DROP TEMPORARY TABLE bbs_q_test");
+			}
+		},
+		"a float parameter is bound as a number" => function () {
+			$db = db_query_conn();
+
+			assert_same("1.5", (string) bbs_q_value($db, "SELECT ? AS v", array(1.5)),
+				"a float survives the type mapping");
+			assert_same("7", (string) bbs_q_value($db, "SELECT ? AS v", array(7)),
+				"an int survives the type mapping");
+			assert_same("x'y", (string) bbs_q_value($db, "SELECT ? AS v", array("x'y")),
+				"a string with a quote comes back unchanged");
+			assert_same(1, bbs_q_value($db, "SELECT 1 = ?", array(true)),
+				"a flag binds as the number the column holds");
+			assert_same(1, bbs_q_value($db, "SELECT ? IS NULL", array(null)),
+				"an absent value stays absent instead of becoming an empty string");
+		},
+	);

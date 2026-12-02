@@ -1,0 +1,77 @@
+-- bbs list pages: one composite for the ordering, one for the reply listing
+--
+-- Measured on the live database (bbs = 27897 rows, 8.9 MB data + 15.3 MB in the 12
+-- existing single column indexes). Every number below comes from a copy of the
+-- table in a temporary table of the same definition, so nothing here was applied.
+--
+-- 1. Topic listing, which bbs/list.php runs on every page view:
+--
+--    SELECT * FROM bbs WHERE SID = 4 AND visible AND TID = 0 AND title LIKE '%a%'
+--          ORDER BY ontop DESC, sub_dt DESC LIMIT 0, 20;
+--
+--    now    index_merge SID,TID  Using intersect(SID,TID); Using where; Using filesort   1.4 ms
+--    after  ref         bbs_list Using where                                             0.5 ms
+--
+--    The intersect is what costs: it reads the SID list and the TID list, sorts both
+--    into row id order, intersects them, then throws the order away and file sorts
+--    the result. With (SID, TID) as an equality prefix the lookup is one ordered
+--    range, and because the ordering columns follow the prefix in the same direction
+--    as the ORDER BY, no sort is left to do. The largest section (SID = 13) improves
+--    from 2.7 ms to 0.6 ms, and the deep pages keep the ratio (1.1 ms vs 2.7 ms).
+--
+-- 2. `visible` has to stay out of the prefix. "AND visible" is optimised to
+--    "0 <> visible", a range and not an equality, so any index that puts it in front
+--    of the ordering columns cannot deliver the order at all. That variant was
+--    measured and still reports "Using filesort":
+--
+--    (SID, TID, visible, ontop, sub_dt)  range, Using index condition; Using filesort   1.2 ms
+--    (SID, TID, ontop DESC, sub_dt DESC) ref,   Using where                             0.5 ms
+--
+-- 3. The reply listing is the reason for the second index:
+--
+--    SELECT * FROM bbs WHERE SID = 1 AND visible AND title LIKE '%a%'
+--          ORDER BY sub_dt DESC LIMIT 0, 20;
+--
+--    EXPLAIN ANALYZE of the current plan reads 10796 index rows to return 20, because
+--    it walks the global sub_dt index backwards and filters SID on the way. With
+--    (SID, sub_dt) the same statement reads 577 rows and takes 1.1 ms instead of
+--    17.8 ms. Note that the optimizer only chooses it when the statement is forced,
+--    so the code change to list.php is what makes this index pay; until then it only
+--    serves the date window query in bbs/main.php (12 rows -> 1 row).
+--
+-- 4. What does not change: the reply lookup (WHERE TID = ?), the statistics counts
+--    (WHERE TID = 0) and the multi section search all stay on the single column TID
+--    index, measured within their noise. So TID, sub_dt and visible stay.
+--
+-- 5. Cost. Building both indexes on all 27897 rows takes 0.60 s. Writing 3000 rows
+--    into the clone goes from 0.078 s to 0.084 s (+7% over three rounds) with the net
+--    index count of this statement, against 20 articles added in the last year. An
+--    earlier run that kept SID as well, i.e. 14 indexes, measured 0.171 s once and
+--    that number did not reproduce, so treat the write cost as roughly flat and
+--    re-measure if it ever matters.
+--
+-- The SID single column index becomes a prefix of both new indexes and can go in the
+-- same statement; every "WHERE SID = ?" site keeps index support through the prefix.
+-- The prev/next lookup in view_article.php moves from intersect(SID,PRIMARY) to a
+-- plain PRIMARY range, measured 0.12 ms against 0.11 ms, which is noise.
+
+ALTER TABLE `bbs`
+	ADD INDEX `bbs_list` (`SID`, `TID`, `ontop` DESC, `sub_dt` DESC),
+	ADD INDEX `bbs_recent` (`SID`, `sub_dt`),
+	DROP INDEX `SID`,
+	ALGORITHM = INPLACE, LOCK = NONE;
+
+-- Verify: the topic listing should show type=ref, key=bbs_list and no filesort.
+--
+-- EXPLAIN SELECT * FROM bbs WHERE SID = 4 AND visible AND TID = 0
+--         AND title LIKE '%a%' ORDER BY ontop DESC, sub_dt DESC LIMIT 0, 20;
+-- EXPLAIN SELECT * FROM bbs WHERE SID = 13 AND visible AND title LIKE '%a%'
+--         ORDER BY sub_dt DESC LIMIT 0, 20;
+--
+-- Descending indexes need MySQL 8.0 or newer; the server here is 8.4.
+--
+-- Rollback:
+--
+-- ALTER TABLE `bbs`
+--	DROP INDEX `bbs_list`, DROP INDEX `bbs_recent`, ADD INDEX `SID` (`SID`),
+--	ALGORITHM = INPLACE, LOCK = NONE;

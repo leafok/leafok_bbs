@@ -64,6 +64,26 @@
 		throw new SkipTest($message);
 	}
 
+	function bbs_response_meta(array $lines) : array
+	{
+		$status = 0;
+		$headers = array();
+		foreach ($lines as $line)
+		{
+			if (preg_match('#^HTTP/\S+\s+(\d{3})#', $line, $match))
+			{
+				$status = intval($match[1]);
+			}
+			else if (str_contains($line, ":"))
+			{
+				list($name, $value) = explode(":", $line, 2);
+				$headers[strtolower(trim($name))] = trim($value);
+			}
+		}
+
+		return array("status" => $status, "headers" => $headers);
+	}
+
 	// Single HTTP GET without following redirects; returns status, headers and body.
 	function bbs_http(string $url, int $timeout = 5) : array | null
 	{
@@ -81,22 +101,32 @@
 			return null;
 		}
 
-		$status = 0;
-		$headers = array();
-		foreach ($http_response_header as $line)
+		$meta = bbs_response_meta($http_response_header);
+
+		return array("status" => $meta["status"], "body" => $body, "headers" => $meta["headers"]);
+	}
+
+	// Single HTTP POST, for the request shapes the pages answer with JSON
+	function bbs_http_post(string $url, string $content, array $headers = array(), int $timeout = 5) : array | null
+	{
+		$context = stream_context_create(array("http" => array(
+			"method"			=> "POST",
+			"content"			=> $content,
+			"follow_location"	=> 0,
+			"ignore_errors"		=> true,
+			"timeout"			=> $timeout,
+			"header"			=> array_merge(array("User-Agent: fenglin-bbs-tests/1.0"), $headers),
+		)));
+
+		$body = @file_get_contents($url, false, $context);
+		if ($body === false)
 		{
-			if (preg_match('#^HTTP/\S+\s+(\d{3})#', $line, $match))
-			{
-				$status = intval($match[1]);
-			}
-			else if (str_contains($line, ":"))
-			{
-				list($name, $value) = explode(":", $line, 2);
-				$headers[strtolower(trim($name))] = trim($value);
-			}
+			return null;
 		}
 
-		return array("status" => $status, "body" => $body, "headers" => $headers);
+		$meta = bbs_response_meta($http_response_header);
+
+		return array("status" => $meta["status"], "body" => $body, "headers" => $meta["headers"]);
 	}
 
 	function bbs_server() : void
@@ -116,6 +146,17 @@
 	{
 		bbs_server();
 		$res = bbs_http(BBS_TEST_BASE . "/" . ltrim($path, "/"));
+		if ($res === null)
+		{
+			fail_test("request failed: $path");
+		}
+		return $res;
+	}
+
+	function bbs_post(string $path, string $content = "", array $headers = array()) : array
+	{
+		bbs_server();
+		$res = bbs_http_post(BBS_TEST_BASE . "/" . ltrim($path, "/"), $content, $headers);
 		if ($res === null)
 		{
 			fail_test("request failed: $path");

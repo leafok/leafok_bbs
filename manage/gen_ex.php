@@ -30,6 +30,7 @@
 		<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 		<title>精华生成</title>
 		<link rel="stylesheet" href="css/default.css" type="text/css">
+		<script src="js/bbs_post.js"></script>
 	</head>
 	<body>
 		<p>
@@ -40,15 +41,15 @@
 			($row["ex_update"] ? "<font color=red>[需要更新]</font>" : "") .
 			"(" . $row["ex_gen_tm"] . ")...");
 ?>
-			<a href="gen_ex_section.php?sid=<?= $row["SID"]; ?>">生成</a><br />
+			<a href="#" onclick="return bbs_post('gen_ex_section.php', {sid: <?= intval($row["SID"]); ?>});">生成</a><br />
 <?php
 	}
 	mysqli_free_result($rs);
 
 	mysqli_close($db_conn);
 ?>
-			目录...<a href="gen_ex_context.php">生成</a><br>
+			目录...<a href="#" onclick="return bbs_post('gen_ex_context.php', {});">生成</a><br>
 		</p>
-		<p><a href="delete_ex.php" target="mng_body">删除精华</a></p>
+		<p><a href="#" onclick="return bbs_post('delete_ex.php', {}, '真的要删除全部精华吗？');">删除精华</a></p>
 	</body>
 </html>

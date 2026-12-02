@@ -1,7 +1,12 @@
 <?php
+	require_once "../lib/origin.inc.php";
 	require_once "../bbs/session_init.inc.php";
 
 	force_login();
+
+	// Rebuilding the index rewrites the published files, so it arrives from
+	// gen_ex.php as a form rather than as a link any other page can load
+	bbs_guard_write();
 
 	if (!$_SESSION["BBS_priv"]->checklevel(P_ADMIN_M | P_ADMIN_S) && PHP_SAPI != "cli")
 	{

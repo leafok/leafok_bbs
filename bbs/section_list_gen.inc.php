@@ -1,19 +1,15 @@
 <?php
+	require_once "../lib/cache_ver.inc.php";
 	require_once "../bbs/user_section_favor.inc.php";
 	require_once "../bbs/section_list.inc.php";
 
 	function section_list_gen(mysqli $db_conn) : string
 	{
-		$cache_path = "./cache/section_list_".$_SESSION["BBS_uid"];
-		$buffer = false;
-		if (file_exists($cache_path))
-		{
-			if (filemtime($cache_path) >= $_SESSION["BBS_login_tm"])
-			{
-				$buffer = file_get_contents($cache_path);
-			}
-		}
-		if ($buffer == false)
+		// Rebuilt when it predates this login, because the options are filtered by
+		// the privileges the session happens to have
+		$cache_path = bbs_cache_path("section_list", intval($_SESSION["BBS_uid"]));
+		$buffer = bbs_cache_load($cache_path, 0, intval($_SESSION["BBS_login_tm"]));
+		if ($buffer == null)
 		{
 			ob_start();
 
@@ -119,7 +115,7 @@
 
 			$buffer = ob_get_clean();
 
-			file_put_contents($cache_path, $buffer);
+			bbs_cache_store($cache_path, $buffer);
 		}
 
 		return $buffer;

@@ -13,9 +13,14 @@
 	}
 	else
 	{
+		require_once "../lib/origin.inc.php";
 		require_once "../bbs/session_init.inc.php";
 
 		force_login();
+
+		// Rebuilding a section's excerpts is a write, so through the web it arrives
+		// as a form. The command line branch above is how gen_ex_daily.php drives it
+		bbs_guard_write();
 
 		if (!$_SESSION["BBS_priv"]->checklevel(P_ADMIN_M | P_ADMIN_S))
 		{
@@ -23,13 +28,13 @@
 			exit();
 		}
 
-		if (!isset($_GET["sid"]))
+		if (!isset($_POST["sid"]))
 		{
 			echo ("Invalid SID!");
 			exit();
 		}
 
-		$sid = intval($_GET["sid"]);
+		$sid = intval($_POST["sid"]);
 	}
 
 	require_once "../lib/db_open.inc.php";

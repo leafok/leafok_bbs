@@ -1,17 +1,12 @@
 <?php
-	require_once "../lib/db_open.inc.php";
-	require_once "./session_init.inc.php";
+	require_once "./bootstrap.inc.php";
 	require_once "./section_list_gen.inc.php";
 	require_once "./message.inc.php";
-	require_once "./theme.inc.php";
 
-	$result_set = array(
-		"return" => array(
-			"code" => 0,
-			"message" => "",
-			"errorFields" => array(),
-		)
-	);
+	$result_set = bbs_result_set();
+
+	// Keeps the message each step used to report for a driver failure
+	$err_prefix = "Query data error: ";
 
 	$redir = $_SERVER["SCRIPT_NAME"] .
 		(isset($_SERVER["QUERY_STRING"]) ? "?" . urlencode($_SERVER["QUERY_STRING"]) : "");
@@ -47,158 +42,113 @@
 			$sort_sql = "(view_count + reply_count) DESC";
 			break;
 		default:
-			$result_set["return"]["code"] = -1;
-			$result_set["return"]["message"] = "不支持的排序方式";
-
-			mysqli_close($db_conn);
-			exit(json_encode($result_set));
+			bbs_fail($result_set, -1, "不支持的排序方式");
 	}
 
-	$sql = "SELECT section_config.sname, section_config.title AS s_title,
-			section_config.announcement, section_class.title AS c_title, section_class.cname
-			FROM section_config INNER JOIN section_class ON section_config.CID = section_class.CID
-			WHERE section_config.SID = $sid AND section_config.enable AND section_class.enable";
+	// The list is filtered by flags and a title pattern, so the statement is
+	// assembled here and its values are bound by the query layer
+	$where = " WHERE SID = ? AND visible" .
+		($reply ? "" : " AND TID = 0") .
+		($ex ? " AND excerption" : "") .
+		" AND title LIKE ?";
+	$where_param = array($sid, "%" . $search_text . "%");
 
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	try
 	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query data error: " . mysqli_error($db_conn);
+		$section = bbs_q_one($db_conn,
+			"SELECT section_config.sname, section_config.title AS s_title,
+				section_config.announcement, section_class.title AS c_title, section_class.cname
+				FROM section_config INNER JOIN section_class ON section_config.CID = section_class.CID
+				WHERE section_config.SID = ? AND section_config.enable AND section_class.enable",
+			array($sid));
+		if ($section === null)
+		{
+			bbs_fail($result_set, -1, "版块不存在");
+		}
 
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
+		$class_title = $section["c_title"];
+		$class_name = $section["cname"];
+		$section_name = $section["sname"];
+		$section_title = $section["s_title"];
+		$announcement = $section["announcement"];
+
+		$toa = bbs_q_value($db_conn, "SELECT count(*) AS article_count FROM bbs" . $where, $where_param);
+
+		$page_total = ceil($toa / $rpp);
+		if ($page > $page_total)
+		{
+			$page = $page_total;
+		}
+
+		if ($page <= 0)
+		{
+			$page = 1;
+		}
+
+		if ($_SESSION["BBS_uid"] > 0 && time() - $_SESSION["BBS_last_msg_check"] >= $BBS_check_msg_interval)
+		{
+			$_SESSION["BBS_new_msg"] = check_new_msg($_SESSION["BBS_uid"], $db_conn);
+			$_SESSION["BBS_last_msg_check"] = time();
+		}
+
+		$section_select_options = section_list_gen($db_conn);
+
+		// Fill up result data
+		$result_set["data"] = array(
+			"redir" => $redir,
+			"sid" => $sid,
+			"ex" => $ex,
+			"reply" => $reply,
+			"use_nick" => $use_nick,
+			"sort" => $sort,
+			"search_text" => $search_text,
+			"page" => $page,
+			"rpp" => $rpp,
+			"page_total" => $page_total,
+
+			"class_title" => $class_title,
+			"class_name" => $class_name,
+			"section_name" => $section_name,
+			"section_title" => $section_title,
+			"announcement" => $announcement,
+			"section_masters" => array(),
+
+			"section_select_options" => $section_select_options,
+
+			"articles" => array(),
+		);
+
+		// Query section master
+		$err_prefix = "Query section master error: ";
+		$master_list = bbs_q($db_conn,
+			"SELECT user_list.UID, user_list.username, section_master.major FROM section_master
+				INNER JOIN user_list ON section_master.UID = user_list.UID
+				WHERE SID = ? AND section_master.enable AND (NOW() BETWEEN begin_dt AND end_dt)
+				ORDER BY major DESC",
+			array($sid));
+
+		foreach ($master_list as $row)
+		{
+			array_push($result_set["data"]["section_masters"], array(
+				"uid" => $row["UID"],
+				"username" => $row["username"],
+				"major" => $row["major"],
+			));
+		}
+
+		// Query articles. $page_total comes from ceil() and so is a float, while
+		// LIMIT only takes integers
+		$err_prefix = "Query article list error: ";
+		$article_list = bbs_q($db_conn,
+			"SELECT * FROM bbs" . $where .
+			" ORDER BY ontop DESC, " .
+			($reply ? "sub_dt DESC" : $sort_sql) .
+			" LIMIT ?, ?",
+			array_merge($where_param, array((int) (($page - 1) * $rpp), $rpp)));
 	}
-
-	if($row = mysqli_fetch_array($rs))
+	catch (BbsDbError $e)
 	{
-		$class_title = $row["c_title"];
-		$class_name = $row["cname"];
-		$section_name = $row["sname"];
-		$section_title = $row["s_title"];
-		$announcement = $row["announcement"];
-	}
-	else
-	{
-		$result_set["return"]["code"] = -1;
-		$result_set["return"]["message"] = "版块不存在";
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-
-	mysqli_free_result($rs);
-
-	$search_topic = mysqli_real_escape_string($db_conn, $search_text);
-
-	$sql = "SELECT count(*) AS article_count FROM bbs WHERE SID = $sid AND visible AND " .
-		($reply ? "" : " TID = 0 AND ") .
-		($ex ? " excerption AND " : "") .
-		" title LIKE '%" . $search_topic . "%'";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
-	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query data error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-
-	$toa = 0;
-	if ($row = mysqli_fetch_array($rs))
-	{
-		$toa = $row["article_count"];
-	}
-	mysqli_free_result($rs);
-
-	$page_total = ceil($toa / $rpp);
-	if ($page > $page_total)
-	{
-		$page = $page_total;
-	}
-
-	if ($page <= 0)
-	{
-		$page = 1;
-	}
-
-	if ($_SESSION["BBS_uid"] > 0 && time() - $_SESSION["BBS_last_msg_check"] >= $BBS_check_msg_interval)
-	{
-		$_SESSION["BBS_new_msg"] = check_new_msg($_SESSION["BBS_uid"], $db_conn);
-		$_SESSION["BBS_last_msg_check"] = time();
-	}
-
-	$section_select_options = section_list_gen($db_conn);
-
-	// Fill up result data
-	$result_set["data"] = array(
-		"redir" => $redir,
-		"sid" => $sid,
-		"ex" => $ex,
-		"reply" => $reply,
-		"use_nick" => $use_nick,
-		"sort" => $sort,
-		"search_text" => $search_text,
-		"page" => $page,
-		"rpp" => $rpp,
-		"page_total" => $page_total,
-
-		"class_title" => $class_title,
-		"class_name" => $class_name,
-		"section_name" => $section_name,
-		"section_title" => $section_title,
-		"announcement" => $announcement,
-		"section_masters" => array(),
-
-		"section_select_options" => $section_select_options,
-
-		"articles" => array(),
-	);
-
-	// Query section master
-	$sql = "SELECT user_list.UID, user_list.username, section_master.major FROM section_master
-			INNER JOIN user_list ON section_master.UID = user_list.UID
-			WHERE SID = $sid AND section_master.enable AND (NOW() BETWEEN begin_dt AND end_dt)
-			ORDER BY major DESC";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
-	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query section master error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-
-	while ($row = mysqli_fetch_array($rs))
-	{
-		array_push($result_set["data"]["section_masters"], array(
-			"uid" => $row["UID"],
-			"username" => $row["username"],
-			"major" => $row["major"],
-		));
-	}
-	mysqli_free_result($rs);
-
-	// Query articles
-	$sql = "SELECT * FROM bbs WHERE SID = $sid AND visible AND ".
-		($reply ? "" : " TID = 0 AND ") .
-		($ex ? " excerption AND " : "") .
-		" title LIKE '%" . $search_topic . "%'".
-		" ORDER BY ontop DESC, ".
-		($reply ? "sub_dt DESC" : $sort_sql).
-		" LIMIT " . (($page - 1) * $rpp) . ", $rpp";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
-	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query article list error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
+		bbs_fail_db($result_set, $err_prefix, $e);
 	}
 
 	$visited_aid_list = array();
@@ -207,11 +157,11 @@
 	{
 		$aid_list = array(-1);
 
-		while ($row = mysqli_fetch_array($rs))
+		foreach ($article_list as $row)
 		{
 			if ((new DateTimeImmutable("-" . $BBS_new_article_period . " day")) < (new DateTimeImmutable($row["sub_dt"])))
 			{
-				array_push($aid_list, $row["AID"]);
+				array_push($aid_list, intval($row["AID"]));
 			}
 			else
 			{
@@ -219,36 +169,32 @@
 			}
 		}
 
-		mysqli_data_seek($rs, 0);
-
 		if (count($aid_list) > 1)
 		{
-			$sql = "SELECT AID FROM view_article_log WHERE AID IN (" .
-					implode(",", $aid_list) .
-					") AND UID = " . $_SESSION["BBS_uid"];
+			$aid_placeholders = implode(", ", array_fill(0, count($aid_list), "?"));
 
-			$rs_view = mysqli_query($db_conn, $sql);
-			if ($rs_view == false)
+			try
 			{
-				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Query view_article_log error: " . mysqli_error($db_conn);
-
-				mysqli_close($db_conn);
-				exit(json_encode($result_set));
+				$err_prefix = "Query view_article_log error: ";
+				$view_log_list = bbs_q($db_conn,
+					"SELECT AID FROM view_article_log WHERE AID IN ($aid_placeholders) AND UID = ?",
+					array_merge($aid_list, array($_SESSION["BBS_uid"])));
+			}
+			catch (BbsDbError $e)
+			{
+				bbs_fail_db($result_set, $err_prefix, $e);
 			}
 
-			while ($row_view = mysqli_fetch_array($rs_view))
+			foreach ($view_log_list as $row_view)
 			{
 				array_push($visited_aid_list, $row_view["AID"]);
 			}
-
-			mysqli_free_result($rs_view);
 		}
 	}
 
 	$author_list = array();
 
-	while ($row = mysqli_fetch_array($rs))
+	foreach ($article_list as $row)
 	{
 		// Rewrite title with "Re: Re: " prefix into "Re: ... "
 		$title = $row["title"];
@@ -300,41 +246,37 @@
 
 		unset($title);
 	}
-	mysqli_free_result($rs);
 
 	$uid_list = array(-1);
 	foreach ($author_list as $uid => $status)
 	{
-		array_push($uid_list, $uid);
+		array_push($uid_list, intval($uid));
 	}
 	unset($author_list);
 
 	$author_list = array();
 
-	$sql = "SELECT UID FROM user_list WHERE UID IN (" .
-			implode(",", $uid_list) .
-			") AND enable";
+	$uid_placeholders = implode(", ", array_fill(0, count($uid_list), "?"));
 
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	try
 	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query user list error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
+		$err_prefix = "Query user list error: ";
+		$enable_list = bbs_q($db_conn,
+			"SELECT UID FROM user_list WHERE UID IN ($uid_placeholders) AND enable",
+			$uid_list);
+	}
+	catch (BbsDbError $e)
+	{
+		bbs_fail_db($result_set, $err_prefix, $e);
 	}
 
-	while ($row = mysqli_fetch_array($rs))
+	foreach ($enable_list as $row)
 	{
 		$author_list[$row["UID"]] = true;
 	}
-	mysqli_free_result($rs);
 
 	$result_set["data"]["author_list"] = $author_list;
 	unset($author_list);
-
-	mysqli_close($db_conn);
 
 	// Cleanup
 	unset($redir);
@@ -344,7 +286,10 @@
 	unset($use_nick);
 	unset($sort);
 	unset($search_text);
-	unset($search_topic);
+	unset($where);
+	unset($where_param);
+	unset($article_list);
+	unset($visited_aid_list);
 	unset($page);
 	unset($rpp);
 	unset($page_total);
@@ -358,9 +303,4 @@
 	unset($section_select_options);
 
 	// Output with theme view
-	$theme_view_file = get_theme_file("view/list", $_SESSION["BBS_theme_name"]);
-	if ($theme_view_file == null)
-	{
-		exit(json_encode($result_set)); // Output data in Json
-	}
-	include $theme_view_file;
+	include bbs_render("view/list", $result_set);

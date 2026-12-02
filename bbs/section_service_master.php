@@ -1,8 +1,9 @@
 <?php
-	require_once "../lib/db_open.inc.php";
+	require_once "./bootstrap.inc.php";
 	require_once "../lib/str_process.inc.php";
-	require_once "./session_init.inc.php";
 	require_once "./check_sub.inc.php";
+
+	$result_set = bbs_result_set();
 
 	$data = json_decode(file_get_contents("php://input"), true);
 
@@ -11,307 +12,150 @@
 	$username = (isset($data["username"]) ? trim($data["username"]) : "");
 	$type = (isset($data["type"]) && $data["type"] == "1" ? 1 : 0);
 
-	$result_set = array(
-		"return" => array(
-			"code" => 0,
-			"message" => "",
-			"errorFields" => array(),
-		)
-	);
+	// Keeps the message each step used to report for a driver failure
+	$err_prefix = "Query user error: ";
 
-	header("Content-Type:application/json; charset=utf-8");
+	bbs_check_write_origin($result_set);
 
 	// Validate input data
 	if (!preg_match("/^[A-Za-z][A-Za-z0-9_]{2,11}$/", $username))
 	{
-		$result_set["return"]["code"] = -1;
-		array_push($result_set["return"]["errorFields"], array(
-			"id" => "username",
-			"errMsg" => "用户名不符合格式要求",
-		));
-	}
-
-	if ($result_set["return"]["code"] != 0)
-	{
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
+		bbs_fail_field($result_set, -1, "username", "用户名不符合格式要求");
 	}
 
 	if (!$_SESSION["BBS_priv"]->checkpriv($sid, S_MAN_M)
 		|| ($type == 1 && (!$_SESSION["BBS_priv"]->checkpriv($sid, S_ADMIN))))
 	{
-		$result_set["return"]["code"] = -1;
-		array_push($result_set["return"]["errorFields"], array(
-			"id" => "master",
-			"errMsg" => "没有权限",
-		));
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
+		bbs_fail_field($result_set, -1, "master", "没有权限");
 	}
 
-	// Begin transaction
-	$rs = mysqli_query($db_conn, "SET autocommit=0");
-	if ($rs == false)
+	try
 	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		bbs_tx_begin();
 
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-
-	$rs = mysqli_query($db_conn, "BEGIN");
-	if ($rs == false)
-	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-
-	// Check user status
-	$sql = "SELECT UID FROM user_list WHERE username = '$username' AND verified";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
-	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query user error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-
-	if ($row = mysqli_fetch_array($rs))
-	{
-		$uid = $row["UID"];
-	}
-	else
-	{
-		$result_set["return"]["code"] = -1;
-		array_push($result_set["return"]["errorFields"], array(
-			"id" => "username",
-			"errMsg" => "用户不存在或尚未验证",
-		));
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-	mysqli_free_result($rs);
-
-	// Check section status
-	$sql = "SELECT SID FROM section_config INNER JOIN section_class
-			ON section_config.CID = section_class.CID
-			WHERE SID = $sid AND section_config.enable AND section_class.enable";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
-	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query section master error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-
-	if (mysqli_num_rows($rs) == 0)
-	{
-		$result_set["return"]["code"] = -1;
-		array_push($result_set["return"]["errorFields"], array(
-			"id" => "master",
-			"errMsg" => "版块不存在",
-		));
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-	mysqli_free_result($rs);
-
-	// Check existing section master
-	$has_major = false;
-	$user_found = false;
-	$user_type = 0;
-
-	$sql = "SELECT UID, major FROM section_master
-			WHERE SID = $sid AND enable AND (NOW() BETWEEN begin_dt AND end_dt)
-			FOR UPDATE";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
-	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query section master error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-
-	while ($row = mysqli_fetch_array($rs))
-	{
-		if ($uid == $row["UID"])
+		// Check user status
+		$row = bbs_q_one($db_conn, "SELECT UID FROM user_list WHERE username = ? AND verified", array($username));
+		if ($row === null)
 		{
-			$user_found = true;
-			$user_type = $row["major"];
+			bbs_fail_field($result_set, -1, "username", "用户不存在或尚未验证");
+		}
+		$uid = intval($row["UID"]);
+
+		// Check section status
+		$err_prefix = "Query section master error: ";
+		$section_found = bbs_q_value($db_conn,
+			"SELECT 1 FROM section_config INNER JOIN section_class
+				ON section_config.CID = section_class.CID
+				WHERE SID = ? AND section_config.enable AND section_class.enable",
+			array($sid));
+		if ($section_found === null)
+		{
+			bbs_fail_field($result_set, -1, "master", "版块不存在");
 		}
 
-		if (!$has_major && $row["major"])
+		// Check existing section master
+		$has_major = false;
+		$user_found = false;
+		$user_type = 0;
+
+		$master_list = bbs_q($db_conn,
+			"SELECT UID, major FROM section_master
+				WHERE SID = ? AND enable AND (NOW() BETWEEN begin_dt AND end_dt)
+				FOR UPDATE",
+			array($sid));
+
+		foreach ($master_list as $row)
 		{
-			$has_major = true;
-		}
-	}
-	mysqli_free_result($rs);
+			if ($uid == intval($row["UID"]))
+			{
+				$user_found = true;
+				$user_type = intval($row["major"]);
+			}
 
-	if ($user_found && $op == 1)
-	{
-		$result_set["return"]["code"] = -1;
-		array_push($result_set["return"]["errorFields"], array(
-			"id" => "master",
-			"errMsg" => "用户已经是版主",
-		));
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-
-	if ($op == 2 || $op == 3)
-	{
-		if (!$user_found)
-		{
-			$result_set["return"]["code"] = -1;
-			array_push($result_set["return"]["errorFields"], array(
-				"id" => "master",
-				"errMsg" => "未找到记录",
-			));
-
-			mysqli_close($db_conn);
-			exit(json_encode($result_set));
+			if (!$has_major && $row["major"])
+			{
+				$has_major = true;
+			}
 		}
 
-		if ($user_type == 1 && (!$_SESSION["BBS_priv"]->checkpriv($sid, S_ADMIN)))
+		if ($user_found && $op == 1)
 		{
-			$result_set["return"]["code"] = -1;
-			array_push($result_set["return"]["errorFields"], array(
-				"id" => "master",
-				"errMsg" => "没有管理员权限",
-			));
-
-			mysqli_close($db_conn);
-			exit(json_encode($result_set));
+			bbs_fail_field($result_set, -1, "master", "用户已经是版主");
 		}
-	}
 
-	switch($op)
-	{
-		case 1: // Appoint
-			if ($type == 1 && $has_major)
+		if ($op == 2 || $op == 3)
+		{
+			if (!$user_found)
 			{
-				$result_set["return"]["code"] = -1;
-				array_push($result_set["return"]["errorFields"], array(
-					"id" => "master",
-					"errMsg" => "只能有一位正版主",
-				));
-
-				mysqli_close($db_conn);
-				exit(json_encode($result_set));
+				bbs_fail_field($result_set, -1, "master", "未找到记录");
 			}
 
-			$sql = "INSERT INTO section_master(UID, SID, begin_dt, end_dt, enable, major)
-					VALUES($uid, $sid, NOW(), ADDDATE(NOW(), INTERVAL 6 MONTH), 1, $type)";
-
-			$rs = mysqli_query($db_conn, $sql);
-			if ($rs == false)
+			if ($user_type == 1 && (!$_SESSION["BBS_priv"]->checkpriv($sid, S_ADMIN)))
 			{
-				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Add section master error: " . mysqli_error($db_conn);
-
-				mysqli_close($db_conn);
-				exit(json_encode($result_set));
+				bbs_fail_field($result_set, -1, "master", "没有管理员权限");
 			}
+		}
 
-			break; // case 1: Appoint
-		case 2: // Dismiss
-			$sql = "UPDATE section_master SET enable = 0, end_dt = NOW()
-					WHERE UID = $uid AND SID = $sid AND enable
-					AND (NOW() BETWEEN begin_dt AND end_dt)";
+		switch($op)
+		{
+			case 1: // Appoint
+				if ($type == 1 && $has_major)
+				{
+					bbs_fail_field($result_set, -1, "master", "只能有一位正版主");
+				}
 
-			$rs = mysqli_query($db_conn, $sql);
-			if ($rs == false)
-			{
-				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Update section master error: " . mysqli_error($db_conn);
+				$err_prefix = "Add section master error: ";
+				bbs_q_exec($db_conn,
+					"INSERT INTO section_master(UID, SID, begin_dt, end_dt, enable, major)
+						VALUES(?, ?, NOW(), ADDDATE(NOW(), INTERVAL 6 MONTH), 1, ?)",
+					array($uid, $sid, $type));
 
-				mysqli_close($db_conn);
-				exit(json_encode($result_set));
-			}
+				break; // case 1: Appoint
+			case 2: // Dismiss
+				$err_prefix = "Update section master error: ";
+				bbs_q_exec($db_conn,
+					"UPDATE section_master SET enable = 0, end_dt = NOW()
+						WHERE UID = ? AND SID = ? AND enable
+						AND (NOW() BETWEEN begin_dt AND end_dt)",
+					array($uid, $sid));
 
-			break; // case 2: Dismiss
-		case 3: // Renew
-			$sql = "UPDATE section_master SET end_dt = ADDDATE(end_dt, INTERVAL 6 MONTH)
-					WHERE UID = $uid AND SID = $sid AND enable
-					AND (NOW() BETWEEN begin_dt AND end_dt)";
+				break; // case 2: Dismiss
+			case 3: // Renew
+				$err_prefix = "Update section master error: ";
+				bbs_q_exec($db_conn,
+					"UPDATE section_master SET end_dt = ADDDATE(end_dt, INTERVAL 6 MONTH)
+						WHERE UID = ? AND SID = ? AND enable
+						AND (NOW() BETWEEN begin_dt AND end_dt)",
+					array($uid, $sid));
 
-			$rs = mysqli_query($db_conn, $sql);
-			if ($rs == false)
-			{
-				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Update section master error: " . mysqli_error($db_conn);
+				break; // case 3 : Renew
+			default: // Invalid Op
+				bbs_fail_field($result_set, -1, "master", "非法操作");
 
-				mysqli_close($db_conn);
-				exit(json_encode($result_set));
-			}
+				break; // default: Invalid Op
+		}
 
-			break; // case 3 : Renew
-		default: // Invalid Op
-			$result_set["return"]["code"] = -1;
-			array_push($result_set["return"]["errorFields"], array(
-				"id" => "master",
-				"errMsg" => "非法操作",
-			));
-
-			mysqli_close($db_conn);
-			exit(json_encode($result_set));
-
-			break; // default: Invalid Op
+		bbs_tx_commit();
 	}
-
-	// Commit transaction
-	$rs = mysqli_query($db_conn, "COMMIT");
-	if ($rs == false)
+	catch (BbsDbError $e)
 	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
+		bbs_fail_db($result_set, $err_prefix, $e);
 	}
 
-	// Notify after the commit so a failed signal cannot roll the privilege
-	// change back and leave a dismissed master in place
-	$sql = "UPDATE user_online SET current_action = 'reload' WHERE UID = $uid";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	// Notify after the commit so a failed signal cannot roll the privilege change
+	// back. begin_transaction() leaves autocommit restored on close, so unlike the
+	// "SET autocommit=0" it replaced this needs no second commit.
+	$err_prefix = "Update user online error: ";
+	try
 	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Update user online error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
+		bbs_q_exec($db_conn, "UPDATE user_online SET current_action = 'reload' WHERE UID = ?", array($uid));
 	}
-
-	// autocommit was never restored, so the close below would roll the
-	// signal back without this
-	$rs = mysqli_query($db_conn, "COMMIT");
-	if ($rs == false)
+	catch (BbsDbError $e)
 	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Notify user reload error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
+		bbs_fail_db($result_set, $err_prefix, $e);
 	}
 
-	mysqli_close($db_conn);
-	exit(json_encode($result_set));
+	// The privileges reach the section list, the section menu and the portal page
+	bbs_cache_bump($uid);
+
+	bbs_json($result_set);

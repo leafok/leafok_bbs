@@ -7,6 +7,8 @@
 	require_once "../lib/passwd.inc.php";
 	require_once "./session_init.inc.php";
 	require_once "./user_reg_check.inc.php";
+	require_once "../lib/origin.inc.php";
+	bbs_guard_write_origin();
 
 	force_login();
 

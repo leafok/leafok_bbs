@@ -1,6 +1,8 @@
 <?php
 	require_once "../lib/db_open.inc.php";
 	require_once "./session_init.inc.php";
+	require_once "../lib/origin.inc.php";
+	bbs_guard_write_origin();
 
 	$data = json_decode(file_get_contents("php://input"), true);
 

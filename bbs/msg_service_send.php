@@ -1,40 +1,27 @@
 <?php
-	require_once "../lib/common.inc.php";
-	require_once "../lib/db_open.inc.php";
+	require_once "./bootstrap.inc.php";
 	require_once "../lib/str_process.inc.php";
-	require_once "./session_init.inc.php";
 	require_once "./check_sub.inc.php";
+
+	$result_set = bbs_result_set();
 
 	$uid = (isset($_POST["uid"]) ? intval($_POST["uid"]) : 0);
 	$content = (isset($_POST["content"]) ? $_POST["content"] : "");
 
-	$result_set = array(
-		"return" => array(
-			"code" => 0,
-			"message" => "",
-			"errorFields" => array(),
-		)
-	);
+	// Keeps the message each step used to report for a driver failure
+	$err_prefix = "Query user error: ";
 
-	header("Content-Type:application/json; charset=utf-8");
+	bbs_check_write_origin($result_set);
 
 	// Validate input data
 	if ($_SESSION["BBS_uid"] == 0)
 	{
-		$result_set["return"]["code"] = -1;
-		$result_set["return"]["message"] = "没有登录";
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
+		bbs_fail($result_set, -1, "没有登录");
 	}
 
 	if (!$_SESSION["BBS_priv"]->checkpriv(0, S_MSG) || $uid == $BBS_sys_uid)
 	{
-		$result_set["return"]["code"] = -1;
-		$result_set["return"]["message"] = "没有权限";
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
+		bbs_fail($result_set, -1, "没有权限");
 	}
 
 	$content = split_line($content, "", 256, 10);
@@ -43,52 +30,25 @@
 	$r_content = check_badwords($content, "****", $bw_count);
 	if ($bw_count > 0)
 	{
-		$result_set["return"]["code"] = -1;
-		$result_set["return"]["message"] = "内容不符合要求";
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
+		bbs_fail($result_set, -1, "内容不符合要求");
 	}
 
-	// Secure SQL statement
-	$content = mysqli_real_escape_string($db_conn, $content);
-
-	$sql = "SELECT UID FROM user_list WHERE UID = $uid";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	try
 	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query user error: " . mysqli_error($db_conn);
+		// The recipient has to exist before anything is written
+		if (bbs_q_value($db_conn, "SELECT UID FROM user_list WHERE UID = ?", array($uid)) === null)
+		{
+			bbs_fail($result_set, -1, "用户不存在");
+		}
 
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
+		$err_prefix = "Insert msg error: ";
+		bbs_q_exec($db_conn,
+			"INSERT INTO bbs_msg(fromUID, toUID, content, send_dt, send_ip) VALUES(?, ?, ?, NOW(), ?)",
+			array($_SESSION["BBS_uid"], $uid, $content, client_addr()));
 	}
-
-	if (mysqli_num_rows($rs) == 0)
+	catch (BbsDbError $e)
 	{
-		$result_set["return"]["code"] = -1;
-		$result_set["return"]["message"] = "用户不存在";
-
-		mysqli_free_result($rs);
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-	mysqli_free_result($rs);
-
-	$sql = "INSERT INTO bbs_msg(fromUID, toUID, content, send_dt, send_ip)
-			VALUES(" . $_SESSION["BBS_uid"] . ", $uid, '$content', NOW(),'" .
-			client_addr() . "')";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
-	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Insert msg error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
+		bbs_fail_db($result_set, $err_prefix, $e);
 	}
 
-	mysqli_close($db_conn);
-	exit(json_encode($result_set));
+	bbs_json($result_set);

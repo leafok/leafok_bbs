@@ -4,6 +4,8 @@
 	require_once "../lib/passwd.inc.php";
 	require_once "../lib/client_addr.inc.php";
 	require_once "../lib/send_mail.inc.php";
+	require_once "../lib/origin.inc.php";
+	bbs_guard_write_origin();
 
 	$data = json_decode(file_get_contents("php://input"), true);
 
