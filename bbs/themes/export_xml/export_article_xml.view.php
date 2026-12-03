@@ -5,8 +5,8 @@
 		exit();
 	}
 
-	require_once "../lib/lml.inc.php";
-	require_once "../lib/str_process.inc.php";
+	require_once __DIR__ . "/../../../lib/lml.inc.php";
+	require_once __DIR__ . "/../../../lib/str_process.inc.php";
 
 	$xsl_file = get_theme_file('xsl/1');
 
