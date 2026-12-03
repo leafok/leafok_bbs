@@ -240,6 +240,11 @@
 				"absent database" => 'global $DB_database; $DB_database = "zz_no_such_db_zz";',
 				// a zone the server refuses, which is the branch that used to echo
 				"unknown time zone" => 'global $DB_session_timezone; $DB_session_timezone = "zz/not_a_zone";',
+				// TEST-NET-1 answers nothing, which is the shape that used to hold the
+				// worker for the driver's own connect timeout, measured at 60 s here. A
+				// network that refuses the address outright makes this case cheap rather
+				// than wrong, and the shape case is what keeps the option in place.
+				"unreachable host" => 'global $DB_hostname; $DB_hostname = "192.0.2.1";',
 			);
 
 			foreach ($cases as $name => $override)
@@ -251,9 +256,12 @@
 
 				$out = array();
 				$status = 0;
+				$started = microtime(true);
 				exec("timeout 20 " . escapeshellarg(PHP_BINARY) . " -r " . escapeshellarg($code) . " 2>/dev/null", $out, $status);
+				$elapsed = microtime(true) - $started;
 
 				assert_same(0, $status, $name . ": the probe ends on its own: " . $status);
+				assert_true($elapsed < 15, $name . ": the probe ends inside its budget: " . round($elapsed, 1) . " s");
 
 				// Only the byte count, never the body: what used to be printed names the
 				// account the connection was attempted with
@@ -267,6 +275,64 @@
 			assert_contains("bbs: Mysqli connection error:", $logged, "the refused connection is logged with what the server said");
 			assert_contains("bbs: Set session time zone error:", $logged, "and so is the zone the server does not know");
 			assert_not_contains("Mysqli error:", $logged, "the old wording is gone from the layer");
+		},
+		// Unbounded, the wait is the driver's own connect timeout, measured here at 60 s
+		// against an address that answers nothing, and every request to the site queues.
+		"the connection bounds how long establishing it may take" => function () {
+			$flat = (string) preg_replace('/\s+/', " ", (string) file_get_contents(BBS_ROOT . "/lib/db_open.inc.php"));
+
+			$option = '/->options\s*\(\s*MYSQLI_OPT_CONNECT_TIMEOUT\s*,\s*(\d+)\s*\)/';
+			$connect = '/->real_connect\s*\(/';
+
+			// The shape this file carried before, so both patterns are known to be able to
+			// miss a handle that was opened without an option
+			$old = '$mysqli = @new mysqli($DB_hostname, $DB_username, $DB_password, $DB_database);';
+			assert_same(0, preg_match($option, $old, $unused), "a bare constructor carries no timeout");
+			assert_same(0, preg_match($connect, $old, $unused), "and has no separate connect to be ordered against");
+
+			assert_same(1, preg_match($option, $flat, $found, PREG_OFFSET_CAPTURE), "the connect timeout is set");
+			$seconds = (int) $found[1][0];
+			assert_true($seconds > 0 && $seconds <= 10, "and stays inside a page budget: " . $seconds);
+
+			// An option handed to the handle after it connected does nothing at all
+			preg_match($connect, $flat, $at, PREG_OFFSET_CAPTURE);
+			assert_true($at[0][1] > $found[0][1], "the option is applied before the connect, not after");
+		},
+		// The layer is the only door. A page that opens its own connection would sit out
+		// the unbounded wait whatever this file does, so the count of doors is pinned.
+		"no application file opens a connection beside the layer" => function () {
+			$hits = array();
+			$scanned = 0;
+
+			foreach (array("bbs", "lib", "manage", "scripts", "stat", "www", "export_xml", "gen_ex") as $dir)
+			{
+				if (!is_dir(BBS_ROOT . "/" . $dir))
+				{
+					continue;
+				}
+
+				foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(BBS_ROOT . "/" . $dir)) as $fi)
+				{
+					if ($fi->isDir() || strcasecmp(substr($fi->getFilename(), -4), ".php") != 0)
+					{
+						continue;
+					}
+
+					$scanned++;
+					if ($fi->getPathname() == BBS_ROOT . "/lib/db_open.inc.php")
+					{
+						continue;
+					}
+
+					if (preg_match('/new\s+mysqli\s*\(|mysqli_connect\s*\(|mysqli_init\s*\(/', (string) file_get_contents($fi->getPathname())))
+					{
+						$hits[] = substr($fi->getPathname(), strlen(BBS_ROOT) + 1);
+					}
+				}
+			}
+
+			assert_true($scanned > 140, "the scan covers the application sources: " . $scanned . " files");
+			assert_same(array(), $hits, "connections opened outside the layer: " . implode(", ", $hits));
 		},
 		"the session time zone travels as a parameter and not as built text" => function () {
 			$db = db_query_conn();

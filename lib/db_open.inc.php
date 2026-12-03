@@ -11,9 +11,14 @@
 
 		mysqli_report(MYSQLI_REPORT_OFF);
 
-		$mysqli = @new mysqli($DB_hostname, $DB_username, $DB_password, $DB_database);
+		// An address that answers nothing used to hold the worker for the driver's own
+		// connect timeout, measured at 60 s, and every request to a page makes the trip
+		// again. The handle is built here instead of with the constructor because the
+		// option has to be set before the connect.
+		$mysqli = mysqli_init();
+		$mysqli->options(MYSQLI_OPT_CONNECT_TIMEOUT, 5);
 
-		if ($mysqli->connect_errno)
+		if (!@$mysqli->real_connect($DB_hostname, $DB_username, $DB_password, $DB_database))
 		{
 			// The driver text names the account and the host it was tried on, so it
 			// goes to the error log. The caller ends the request on the NULL return.
