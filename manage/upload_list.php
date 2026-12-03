@@ -1,4 +1,5 @@
 <?php
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/db_open.inc.php";
 	require_once "../bbs/session_init.inc.php";
 
@@ -32,7 +33,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query data error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query data error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));

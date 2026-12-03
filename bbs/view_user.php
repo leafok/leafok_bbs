@@ -1,4 +1,5 @@
 <?php
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/db_open.inc.php";
 	require_once "../lib/ip_mask.inc.php";
 	require_once "./section_list.inc.php";
@@ -30,7 +31,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query user info error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query user info error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -93,7 +94,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query online user error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query online user error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -118,7 +119,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query friend error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query friend error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -144,7 +145,7 @@
 	if ($ret == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query section error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query section error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));

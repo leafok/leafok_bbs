@@ -1,4 +1,5 @@
 <?php
+	require_once __DIR__ . "/../lib/db_query.inc.php"; // absolute: the cli branch below changes the working directory
 	if (PHP_SAPI == "cli")
 	{
 		if ($_SERVER["argc"] != 2)
@@ -81,7 +82,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Update tm error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Update tm error: ", mysqli_error($db_conn)));
 		exit();
 	}
 

@@ -1,4 +1,5 @@
 <?php
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/db_open.inc.php";
 	require_once "./session_init.inc.php";
 	require_once "./theme.inc.php";
@@ -55,7 +56,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Query user error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Query user error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -94,7 +95,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Query section error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Query section error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -134,7 +135,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query article error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query article error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -212,7 +213,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query article list error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query article list error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -248,7 +249,7 @@
 			if ($rs_view == false)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Query view_article_log error: " . mysqli_error($db_conn);
+				$result_set["return"]["message"] = bbs_db_error_logged("Query view_article_log error: ", mysqli_error($db_conn));
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
@@ -323,7 +324,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query user list error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query user list error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));

@@ -1,4 +1,5 @@
 <?php
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/db_open.inc.php";
 	require_once "../lib/dir.inc.php";
 	require_once "../lib/origin.inc.php";
@@ -24,7 +25,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Query section error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Query section error: ", mysqli_error($db_conn)));
 		exit();
 	}
 ?>
@@ -61,7 +62,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Update static error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Update static error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -77,7 +78,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Update section error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Update section error: ", mysqli_error($db_conn)));
 		exit();
 	}
 

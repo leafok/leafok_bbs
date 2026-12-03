@@ -1,4 +1,5 @@
 <?php
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/db_open.inc.php";
 	require_once "../bbs/session_init.inc.php";
 
@@ -21,7 +22,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Query section error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Query section error: ", mysqli_error($db_conn)));
 		exit();
 	}
 ?>

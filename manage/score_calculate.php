@@ -4,6 +4,7 @@
 		chdir(dirname($_SERVER["argv"][0]));
 	}
 
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/common.inc.php";
 	require_once "../lib/db_open.inc.php";
 
@@ -35,7 +36,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -45,7 +46,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -59,7 +60,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query exp error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query exp error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -74,7 +75,7 @@
 		if ($rs_score == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Query score error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Query score error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -91,7 +92,7 @@
 			if ($ret == false)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Update score error: " . mysqli_error($db_conn);
+				$result_set["return"]["message"] = bbs_db_error_logged("Update score error: ", mysqli_error($db_conn));
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
@@ -108,7 +109,7 @@
 			if ($ret == false)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Insert score error: " . mysqli_error($db_conn);
+				$result_set["return"]["message"] = bbs_db_error_logged("Insert score error: ", mysqli_error($db_conn));
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
@@ -129,7 +130,7 @@
 			if ($ret == false)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Update score error: " . mysqli_error($db_conn);
+				$result_set["return"]["message"] = bbs_db_error_logged("Update score error: ", mysqli_error($db_conn));
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
@@ -141,7 +142,7 @@
 			if ($ret == false)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Add log error: " . mysqli_error($db_conn);
+				$result_set["return"]["message"] = bbs_db_error_logged("Add log error: ", mysqli_error($db_conn));
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
@@ -156,7 +157,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));

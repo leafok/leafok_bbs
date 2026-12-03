@@ -1,4 +1,5 @@
 <?php
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/db_open.inc.php";
 	require_once "../lib/lml.inc.php";
 	require_once "../lib/passwd.inc.php";
@@ -93,7 +94,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -103,7 +104,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -119,7 +120,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Query login log error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Query login log error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -149,7 +150,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Query login log error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Query login log error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -181,7 +182,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query user list error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query user list error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -215,7 +216,7 @@
 				if ($rs_life == false)
 				{
 					$result_set["return"]["code"] = -2;
-					$result_set["return"]["message"] = "Update user life error: " . mysqli_error($db_conn);
+					$result_set["return"]["message"] = bbs_db_error_logged("Update user life error: ", mysqli_error($db_conn));
 
 					mysqli_close($db_conn);
 					exit(json_encode($result_set));
@@ -232,7 +233,7 @@
 			if ($rs_p == false)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Update password error: " . mysqli_error($db_conn);
+				$result_set["return"]["message"] = bbs_db_error_logged("Update password error: ", mysqli_error($db_conn));
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
@@ -245,7 +246,7 @@
 			if ($rs_p == false)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Upgrade password error: " . mysqli_error($db_conn);
+				$result_set["return"]["message"] = bbs_db_error_logged("Upgrade password error: ", mysqli_error($db_conn));
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
@@ -261,7 +262,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Write log error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Write log error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -272,7 +273,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -308,7 +309,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Write log error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Write log error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -319,7 +320,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -339,7 +340,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -351,7 +352,7 @@
 	{
 		case -1:
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "User data not found: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("User data not found: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -381,7 +382,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Update login info error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Update login info error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -395,7 +396,7 @@
 	if (!keep_alive($db_conn))
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Keep alive error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Keep alive error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));

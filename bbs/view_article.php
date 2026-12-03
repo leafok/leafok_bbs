@@ -1,4 +1,5 @@
 <?php
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/db_open.inc.php";
 	require_once "../lib/ip_mask.inc.php";
 	require_once "../bbs/session_init.inc.php";
@@ -81,7 +82,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query article error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query article error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -131,7 +132,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Query topic error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Query topic error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -188,7 +189,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query favorite state error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query favorite state error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -207,7 +208,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query next topic error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query next topic error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -233,7 +234,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query previous topic error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query previous topic error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -258,7 +259,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query reply list error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query reply list error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -306,7 +307,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Query ex_file error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Query ex_file error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -367,7 +368,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Query ex_dir error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Query ex_dir error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -394,7 +395,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Read article error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Read article error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -422,7 +423,7 @@
 	if ($rs_content == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Read content error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Read content error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -437,7 +438,7 @@
 	if ($rs_attachment == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Read attachment error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Read attachment error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -523,7 +524,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query user list error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query user list error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -554,7 +555,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Query view_article_log error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Query view_article_log error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -588,7 +589,7 @@
 			if ($rs == false)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Add view_article_log error: " . mysqli_error($db_conn);
+				$result_set["return"]["message"] = bbs_db_error_logged("Add view_article_log error: ", mysqli_error($db_conn));
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
@@ -605,7 +606,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Update topic error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Update topic error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));

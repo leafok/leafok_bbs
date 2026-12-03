@@ -1,4 +1,5 @@
 <?php
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/str_process.inc.php";
 	require_once "../lib/db_open.inc.php";
 	require_once "../lib/lml.inc.php";
@@ -99,7 +100,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -109,7 +110,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -122,7 +123,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query user error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query user error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -151,7 +152,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query user error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query user error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -182,7 +183,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Query section error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Query section error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -215,7 +216,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query ban record error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query ban record error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -268,7 +269,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Add ban record error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Add ban record error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -279,7 +280,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Subtract exp error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Subtract exp error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -312,7 +313,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Update ban record error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Update ban record error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -349,7 +350,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Update user privilege error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Update user privilege error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -363,7 +364,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Update user online error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Update user online error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -382,7 +383,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Add content error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Add content error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -399,7 +400,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Add article error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Add article error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -412,7 +413,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Update content error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Update content error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -446,7 +447,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Insert msg error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Insert msg error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -457,7 +458,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));

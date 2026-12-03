@@ -4,6 +4,7 @@
 		chdir(dirname($_SERVER["argv"][0]));
 	}
 
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/common.inc.php";
 	require_once "../lib/db_open.inc.php";
 
@@ -32,7 +33,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Delete mail error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Delete mail error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -41,7 +42,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Update email status error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Update email status error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -49,7 +50,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Delete visit_log error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Delete visit_log error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -57,7 +58,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Delete online user error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Delete online user error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -65,7 +66,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Delete user_login_log error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Delete user_login_log error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -73,7 +74,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Delete user_err_login_log error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Delete user_err_login_log error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -81,7 +82,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Delete bbs_article_op error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Delete bbs_article_op error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -89,7 +90,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Delete bbs_msg error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Delete bbs_msg error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -97,7 +98,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Delete view_article_log error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Delete view_article_log error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -107,7 +108,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Query section info error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Query section info error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -120,7 +121,7 @@
 		$rs_topic = mysqli_query($db_conn, $sql);
 		if ($rs_topic == false)
 		{
-			echo ("Query expired topic error: " . mysqli_error($db_conn));
+			echo (bbs_db_error_logged("Query expired topic error: ", mysqli_error($db_conn)));
 			exit();
 		}
 
@@ -140,7 +141,7 @@
 			$ret = mysqli_query($db_conn, $sql);
 			if ($ret == false)
 			{
-				echo ("Update reply error: " . mysqli_error($db_conn));
+				echo (bbs_db_error_logged("Update reply error: ", mysqli_error($db_conn)));
 				exit();
 			}
 
@@ -152,7 +153,7 @@
 			$ret = mysqli_query($db_conn, $sql);
 			if ($ret == false)
 			{
-				echo ("Update expired article error: " . mysqli_error($db_conn));
+				echo (bbs_db_error_logged("Update expired article error: ", mysqli_error($db_conn)));
 				exit();
 			}
 
@@ -171,7 +172,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Query article to be purged error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Query article to be purged error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -190,7 +191,7 @@
 		$rs = mysqli_query($db_conn, $sql);
 		if ($rs == false)
 		{
-			echo ("Delete content error: " . mysqli_error($db_conn));
+			echo (bbs_db_error_logged("Delete content error: ", mysqli_error($db_conn)));
 			exit();
 		}
 
@@ -198,7 +199,7 @@
 		$rs = mysqli_query($db_conn, $sql);
 		if ($rs == false)
 		{
-			echo ("Delete article error: " . mysqli_error($db_conn));
+			echo (bbs_db_error_logged("Delete article error: ", mysqli_error($db_conn)));
 			exit();
 		}
 
@@ -212,7 +213,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo("Query upload_file error" . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Query upload_file error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -231,7 +232,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo("Update upload_file error" . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Update upload_file error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -254,7 +255,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo("Query user photo error" . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Query user photo error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -292,7 +293,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo("Query user_pubinfo error" . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Query user_pubinfo error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -331,7 +332,7 @@
 			$rs = mysqli_query($db_conn, $sql);
 			if ($rs == false)
 			{
-				echo("Delete $table error: " . mysqli_error($db_conn));
+				echo (bbs_db_error_logged("Delete $table error: ", mysqli_error($db_conn)));
 				exit();
 			}
 		}

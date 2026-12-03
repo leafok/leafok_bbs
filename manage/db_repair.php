@@ -4,6 +4,7 @@
 		chdir(dirname($_SERVER["argv"][0]));
 	}
 
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/db_open.inc.php";
 	require_once "../lib/lml.inc.php";
 	require_once "../lib/str_process.inc.php";
@@ -39,7 +40,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Query reply error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Query reply error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -51,7 +52,7 @@
 		$ret = mysqli_query($db_conn, $sql);
 		if ($ret == false)
 		{
-			echo ("Update data error: " . mysqli_error($db_conn));
+			echo (bbs_db_error_logged("Update data error: ", mysqli_error($db_conn)));
 			exit();
 		}
 
@@ -64,7 +65,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Query data error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Query data error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -75,7 +76,7 @@
 		$ret = mysqli_query($db_conn, $sql);
 		if ($ret == false)
 		{
-			echo ("Update data error: " . mysqli_error($db_conn));
+			echo (bbs_db_error_logged("Update data error: ", mysqli_error($db_conn)));
 			exit();
 		}
 
@@ -94,7 +95,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo("Query user_pubinfo error" . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Query user_pubinfo error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -108,7 +109,7 @@
 			$ret = mysqli_query($db_conn, $sql);
 			if ($ret == false)
 			{
-				echo("Update article error" . mysqli_error($db_conn));
+				echo (bbs_db_error_logged("Update article error: ", mysqli_error($db_conn)));
 				exit();
 			}
 
