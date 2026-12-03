@@ -1,4 +1,5 @@
 <?php
+require_once "../lib/db_query.inc.php";
 function check_badwords(string $str_check, string $bw_replace = "", ?int & $bw_count = null) : string | null
 {
 	$badwords_dict = "../conf/badwords.conf";
@@ -43,7 +44,7 @@ function check_post_count(int $count_limit, int $sid, bool $topic_only, mysqli $
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo("Query recent topic error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Query recent topic error: ", mysqli_error($db_conn)));
 		return null;
 	}
 

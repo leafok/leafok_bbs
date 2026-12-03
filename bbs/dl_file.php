@@ -1,4 +1,5 @@
 <?php
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/db_open.inc.php";
 	require_once "../bbs/session_init.inc.php";
 
@@ -18,7 +19,7 @@
 	if ($rs == false)
 	{
 		header('HTTP/1.0 500 Internal Server Error');
-		echo "Query upload error: " . mysqli_error($db_conn);
+		echo (bbs_db_error_logged("Query upload error: ", mysqli_error($db_conn)));
 		exit();
 	}
 

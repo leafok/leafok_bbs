@@ -1,5 +1,6 @@
 <?php
 	require_once "../lib/db_open.inc.php";
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/str_process.inc.php";
 	require_once "./check_sub.inc.php";
 	require_once "./session_init.inc.php";
@@ -71,15 +72,12 @@
 		exit(json_encode($result_set));
 	}
 
-	// Secure SQL statement
-	$dir_name = mysqli_real_escape_string($db_conn, $dir_name);
-
 	// Begin transaction
 	$rs = mysqli_query($db_conn, "SET autocommit=0");
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -89,7 +87,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -103,7 +101,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Query ex_dir error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Query ex_dir error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -156,7 +154,7 @@
 			if ($rs == false)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Query ex_dir error: " . mysqli_error($db_conn);
+				$result_set["return"]["message"] = bbs_db_error_logged("Query ex_dir error: ", mysqli_error($db_conn));
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
@@ -175,14 +173,16 @@
 			}
 			mysqli_free_result($rs);
 
-			$sql = "INSERT INTO ex_dir(dir, name, SID, enable, dt) VALUES
-					('$current_dir$dir/', '$dir_name', $sid, 1, now())";
-
-			$rs = mysqli_query($db_conn, $sql);
-			if ($rs == false)
+			try
+			{
+				bbs_q_exec($db_conn, "INSERT INTO ex_dir(dir, name, SID, enable, dt) VALUES
+						(?, ?, ?, 1, now())", array($current_dir . $dir . "/", $dir_name, $sid));
+			}
+			catch (BbsDbError $e)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Create ex_dir error: " . mysqli_error($db_conn);
+				$result_set["return"]["message"] = bbs_db_error_logged("Create ex_dir error: ",
+					$e->getMessage(), $e->sql);
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
@@ -239,7 +239,7 @@
 				if ($rs == false)
 				{
 					$result_set["return"]["code"] = -2;
-					$result_set["return"]["message"] = "Query ex_dir error: " . mysqli_error($db_conn);
+					$result_set["return"]["message"] = bbs_db_error_logged("Query ex_dir error: ", mysqli_error($db_conn));
 
 					mysqli_close($db_conn);
 					exit(json_encode($result_set));
@@ -255,7 +255,7 @@
 					if ($rs_update == false)
 					{
 						$result_set["return"]["code"] = -2;
-						$result_set["return"]["message"] = "Update ex_dir error: " . mysqli_error($db_conn);
+						$result_set["return"]["message"] = bbs_db_error_logged("Update ex_dir error: ", mysqli_error($db_conn));
 
 						mysqli_close($db_conn);
 						exit(json_encode($result_set));
@@ -266,13 +266,15 @@
 
 			if ($dir_name != "" && $dir_name != $old_name)
 			{
-				$sql = "UPDATE ex_dir SET name = '$dir_name' WHERE FID = $fid";
-
-				$rs_update = mysqli_query($db_conn, $sql);
-				if ($rs_update == false)
+				try
+				{
+					bbs_q_exec($db_conn, "UPDATE ex_dir SET name = ? WHERE FID = ?", array($dir_name, $fid));
+				}
+				catch (BbsDbError $e)
 				{
 					$result_set["return"]["code"] = -2;
-					$result_set["return"]["message"] = "Update ex_dir error: " . mysqli_error($db_conn);
+					$result_set["return"]["message"] = bbs_db_error_logged("Update ex_dir error: ",
+						$e->getMessage(), $e->sql);
 
 					mysqli_close($db_conn);
 					exit(json_encode($result_set));
@@ -311,7 +313,7 @@
 			if ($rs == false)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Query ex_dir error: " . mysqli_error($db_conn);
+				$result_set["return"]["message"] = bbs_db_error_logged("Query ex_dir error: ", mysqli_error($db_conn));
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
@@ -336,7 +338,7 @@
 			if ($rs == false)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Query ex_file error: " . mysqli_error($db_conn);
+				$result_set["return"]["message"] = bbs_db_error_logged("Query ex_file error: ", mysqli_error($db_conn));
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
@@ -361,7 +363,7 @@
 			if ($rs == false)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Delete ex_dir error: " . mysqli_error($db_conn);
+				$result_set["return"]["message"] = bbs_db_error_logged("Delete ex_dir error: ", mysqli_error($db_conn));
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
@@ -386,7 +388,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -398,7 +400,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query ex_dir error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query ex_dir error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));

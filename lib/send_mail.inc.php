@@ -4,6 +4,7 @@ require_once "../vendor/autoload.php";
 
 require_once "../conf/smtp.conf.php";
 require_once "../lib/common.inc.php";
+require_once "../lib/db_query.inc.php";
 
 function send_mail_do($db_conn)
 {
@@ -42,7 +43,7 @@ function send_mail_do($db_conn)
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo "Query database failed: " . mysqli_error($db_conn);
+		bbs_db_error_logged("Query database failed: ", mysqli_error($db_conn));
 		return -2;
 	}
 
@@ -70,7 +71,7 @@ function send_mail_do($db_conn)
 		$rs_mail = mysqli_query($db_conn, $sql);
 		if ($rs_mail == false)
 		{
-			echo "Update database failed: " . mysqli_error($db_conn);
+			bbs_db_error_logged("Update database failed: ", mysqli_error($db_conn));
 			return -3;
 		}
 

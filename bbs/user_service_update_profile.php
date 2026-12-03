@@ -1,6 +1,7 @@
 <?php
 	require_once "../lib/common.inc.php";
 	require_once "../lib/db_open.inc.php";
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib//score_change.inc.php";
 	require_once "../lib/send_mail.inc.php";
 	require_once "../lib/str_process.inc.php";
@@ -111,16 +112,12 @@
 		exit(json_encode($result_set));
 	}
 
-	// Secure SQL statement
-	$nickname = mysqli_real_escape_string($db_conn, $nickname);
-	$realname = mysqli_real_escape_string($db_conn, $realname);
-
 	// Begin transaction
 	$rs = mysqli_query($db_conn, "SET autocommit=0");
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -130,26 +127,28 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
 	}
 
-	$sql = "SELECT nickname, email FROM user_pubinfo WHERE UID = " . $_SESSION["BBS_uid"] .
-			" FOR UPDATE";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	try
+	{
+		$row = bbs_q_one($db_conn, "SELECT nickname, email FROM user_pubinfo WHERE UID = ?
+				FOR UPDATE", array($_SESSION["BBS_uid"]));
+	}
+	catch (BbsDbError $e)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query user info error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query user info error: ",
+			$e->getMessage(), $e->sql);
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
 	}
 
-	if ($row = mysqli_fetch_array($rs))
+	if ($row != null)
 	{
 		$old_nickname = $row["nickname"];
 		$old_email = $row["email"];
@@ -163,27 +162,30 @@
 		exit(json_encode($result_set));
 	}
 
-	mysqli_free_result($rs);
-
 	// Update nickname
 	if ($old_nickname != $nickname)
 	{
-		$sql = "SELECT DISTINCT UID FROM user_nickname WHERE nickname = '$nickname'";
-
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
+		try
+		{
+			// The first row decides, as before: the history table can name the
+			// nickname twice when the visitor held it earlier
+			$holder = bbs_q_one($db_conn,
+				"SELECT DISTINCT UID FROM user_nickname WHERE nickname = ?", array($nickname));
+		}
+		catch (BbsDbError $e)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Query nickname error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Query nickname error: ",
+				$e->getMessage(), $e->sql);
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
 		}
 
 		$free_change = false;
-		if ($row = mysqli_fetch_array($rs))
+		if ($holder != null)
 		{
-			if ($row["UID"] == $_SESSION["BBS_uid"]) // Re-use old nickname
+			if ($holder["UID"] == $_SESSION["BBS_uid"]) // Re-use old nickname
 			{
 				$free_change = true;
 			}
@@ -199,7 +201,6 @@
 				exit(json_encode($result_set));
 			}
 		}
-		mysqli_free_result($rs);
 
 		if (!$free_change)
 		{
@@ -207,7 +208,7 @@
 			if ($ret < 0)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Query score error: " . mysqli_error($db_conn);
+				$result_set["return"]["message"] = bbs_db_error_logged("Query score error: ", mysqli_error($db_conn));
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
@@ -225,40 +226,22 @@
 			}
 		}
 
-		$sql = "UPDATE user_nickname SET end_dt = NOW(), end_reason = 'C'
-				WHERE UID = " . $_SESSION["BBS_uid"] . " AND end_dt IS NULL";
-
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
+		try
 		{
-			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Update old nickname error: " . mysqli_error($db_conn);
+			bbs_q_exec($db_conn, "UPDATE user_nickname SET end_dt = NOW(), end_reason = 'C'
+					WHERE UID = ? AND end_dt IS NULL", array($_SESSION["BBS_uid"]));
 
-			mysqli_close($db_conn);
-			exit(json_encode($result_set));
+			bbs_q_exec($db_conn, "INSERT INTO user_nickname(UID, nickname, begin_dt, begin_reason)
+					VALUES(?, ?, NOW(), 'C')", array($_SESSION["BBS_uid"], $nickname));
+
+			bbs_q_exec($db_conn, "UPDATE user_pubinfo SET nickname = ? WHERE UID = ?",
+				array($nickname, $_SESSION["BBS_uid"]));
 		}
-
-		$sql = "INSERT INTO user_nickname(UID, nickname, begin_dt, begin_reason)
-				VALUES(" . $_SESSION["BBS_uid"] . ", '$nickname', NOW(), 'C')";
-
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
+		catch (BbsDbError $e)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Insert new nickname error: " . mysqli_error($db_conn);
-
-			mysqli_close($db_conn);
-			exit(json_encode($result_set));
-		}
-
-		$sql = "UPDATE user_pubinfo SET nickname = '$nickname' WHERE UID = " .
-				$_SESSION["BBS_uid"];
-
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
-		{
-			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Update nickname error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Update nickname error: ",
+				$e->getMessage(), $e->sql);
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -268,19 +251,22 @@
 	// Update email
 	if ($old_email != $email)
 	{
-		$sql = "SELECT UID FROM user_pubinfo WHERE email = '$email' FOR SHARE";
-
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
+		try
+		{
+			$same_email = count(bbs_q($db_conn,
+				"SELECT UID FROM user_pubinfo WHERE email = ? FOR SHARE", array($email)));
+		}
+		catch (BbsDbError $e)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Query user email error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Query user email error: ",
+				$e->getMessage(), $e->sql);
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
 		}
 
-		if (mysqli_num_rows($rs) >= $BBS_max_user_per_email)
+		if ($same_email >= $BBS_max_user_per_email)
 		{
 			$result_set["return"]["code"] = -1;
 			array_push($result_set["return"]["errorFields"], array(
@@ -291,19 +277,21 @@
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
 		}
-		mysqli_free_result($rs);
 
 		// Generate verify code
 		$verify_code = gen_passwd(10);
 
-		$sql = "INSERT INTO user_modify_email_verify (UID, email, verify_code, dt, ip) VALUES(" .
-				$_SESSION["BBS_uid"] . ", '$email', '$verify_code', NOW(), '" . client_addr() . "')";
-
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
+		try
+		{
+			bbs_q_exec($db_conn, "INSERT INTO user_modify_email_verify (UID, email, verify_code, dt, ip)
+					VALUES(?, ?, ?, NOW(), ?)",
+				array($_SESSION["BBS_uid"], $email, $verify_code, client_addr()));
+		}
+		catch (BbsDbError $e)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Update email error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Update email error: ",
+				$e->getMessage(), $e->sql);
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -325,48 +313,31 @@
 		if ($ret == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Add email error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Add email error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
 		}
 	}
 
-	$sql = "UPDATE user_reginfo SET name = '$realname',
-			birthday = '$year-$month-$day', signup_ip='" . client_addr() .
-			"' WHERE UID = " . $_SESSION["BBS_uid"];
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	try
 	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Update user reginfo error: " . mysqli_error($db_conn);
+		bbs_q_exec($db_conn, "UPDATE user_reginfo SET name = ?,
+				birthday = ?, signup_ip = ? WHERE UID = ?",
+			array($realname, "$year-$month-$day", client_addr(), $_SESSION["BBS_uid"]));
 
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
+		bbs_q_exec($db_conn, "UPDATE user_pubinfo SET gender = ?, gender_pub = ?,
+				qq = ? WHERE UID = ?",
+			array($gender, $gender_public, $qq, $_SESSION["BBS_uid"]));
+
+		bbs_q_exec($db_conn, "INSERT INTO user_modify_log(UID, modify_dt, modify_ip, complete)
+				VALUES(?, NOW(), ?, 1)", array($_SESSION["BBS_uid"], client_addr()));
 	}
-
-	$sql = "UPDATE user_pubinfo SET gender = '$gender', gender_pub = $gender_public,
-			qq = '$qq' WHERE UID =" . $_SESSION["BBS_uid"];
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	catch (BbsDbError $e)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Update user pubinfo error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-
-	$sql = "INSERT INTO user_modify_log(UID, modify_dt, modify_ip, complete) VALUES(".
-			$_SESSION["BBS_uid"] . ", NOW(), '" . client_addr() . "', 1)";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
-	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Add log error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Update user profile error: ",
+			$e->getMessage(), $e->sql);
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -387,7 +358,7 @@
 	if ($ret == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Add email error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Add email error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -398,7 +369,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -408,7 +379,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));

@@ -1,4 +1,5 @@
 <?php
+require_once "../lib/db_query.inc.php";
 require_once "../lib/db_open.inc.php";
 require_once "../lib/common.inc.php";
 require_once "../lib/client_addr.inc.php";
@@ -135,7 +136,7 @@ if (!defined("_BBS_SESSION_INIT_"))
 		$rs = mysqli_query($db_conn, $sql);
 		if ($rs == false)
 		{
-			echo ("Query user_online error: " . mysqli_error($db_conn));
+			echo (bbs_db_error_logged("Query user_online error: ", mysqli_error($db_conn)));
 			exit();
 		}
 
@@ -158,7 +159,7 @@ if (!defined("_BBS_SESSION_INIT_"))
 			$rs = mysqli_query($db_conn, $sql);
 			if ($rs == false)
 			{
-				echo ("Add visit log error: " . mysqli_error($db_conn));
+				echo (bbs_db_error_logged("Add visit log error: ", mysqli_error($db_conn)));
 				exit();
 			}
 
@@ -166,7 +167,7 @@ if (!defined("_BBS_SESSION_INIT_"))
 			$rs = mysqli_query($db_conn, $sql);
 			if ($rs == false)
 			{
-				echo ("Delete online user error: " . mysqli_error($db_conn));
+				echo (bbs_db_error_logged("Delete online user error: ", mysqli_error($db_conn)));
 				exit();
 			}
 
@@ -176,7 +177,7 @@ if (!defined("_BBS_SESSION_INIT_"))
 			$rs = mysqli_query($db_conn, $sql);
 			if ($rs == false)
 			{
-				echo ("Add online user error: " . mysqli_error($db_conn));
+				echo (bbs_db_error_logged("Add online user error: ", mysqli_error($db_conn)));
 				exit();
 			}
 		}

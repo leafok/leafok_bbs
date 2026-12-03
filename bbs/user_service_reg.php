@@ -4,6 +4,7 @@
 	require_once "../lib/vn_gif.inc.php";
 	require_once "../lib/passwd.inc.php";
 	require_once "../lib/db_open.inc.php";
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/send_mail.inc.php";
 	require_once "./session_init.inc.php";
 	require_once "./user_reg_check.inc.php";
@@ -147,16 +148,12 @@
 		exit(json_encode($result_set));
 	}
 
-	// Secure SQL statement
-	$nickname = mysqli_real_escape_string($db_conn, $nickname);
-	$realname = mysqli_real_escape_string($db_conn, $realname);
-
 	// Begin transaction
 	$rs = mysqli_query($db_conn, "SET autocommit=0");
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -166,26 +163,33 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
 	}
 
 	// Check availability of username and nickname
-	$sql = "SELECT UID FROM user_list WHERE username = '$username' FOR UPDATE";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	try
+	{
+		$used_username = count(bbs_q($db_conn,
+			"SELECT UID FROM user_list WHERE username = ? FOR UPDATE", array($username)));
+		$used_nickname = count(bbs_q($db_conn,
+			"SELECT UID FROM user_nickname WHERE nickname = ? FOR UPDATE", array($nickname)));
+		$used_email = count(bbs_q($db_conn,
+			"SELECT UID FROM user_pubinfo WHERE email = ? FOR UPDATE", array($email)));
+	}
+	catch (BbsDbError $e)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query user list error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query user data error: ",
+			$e->getMessage(), $e->sql);
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
 	}
 
-	if (mysqli_num_rows($rs) > 0)
+	if ($used_username > 0)
 	{
 		$result_set["return"]["code"] = -1;
 		array_push($result_set["return"]["errorFields"], array(
@@ -193,21 +197,8 @@
 			"errMsg" => "用户名已存在",
 		));
 	}
-	mysqli_free_result($rs);
 
-	$sql = "SELECT UID FROM user_nickname WHERE nickname = '$nickname' FOR UPDATE";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
-	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query user nickname error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-
-	if (mysqli_num_rows($rs) > 0)
+	if ($used_nickname > 0)
 	{
 		$result_set["return"]["code"] = -1;
 		array_push($result_set["return"]["errorFields"], array(
@@ -215,21 +206,8 @@
 			"errMsg" => "昵称已存在",
 		));
 	}
-	mysqli_free_result($rs);
 
-	$sql = "SELECT UID FROM user_pubinfo WHERE email = '$email' FOR UPDATE";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
-	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query user email error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-
-	if (mysqli_num_rows($rs) >= $BBS_max_user_per_email)
+	if ($used_email >= $BBS_max_user_per_email)
 	{
 		$result_set["return"]["code"] = -1;
 		array_push($result_set["return"]["errorFields"], array(
@@ -237,7 +215,6 @@
 			"errMsg" => "该邮箱的使用次数已超过限制",
 		));
 	}
-	mysqli_free_result($rs);
 
 	if ($result_set["return"]["code"] != 0)
 	{
@@ -248,55 +225,31 @@
 	// Create new user
 	$temp_password = gen_passwd(10);
 
-	$sql = "INSERT INTO user_list(username, temp_password) values('$username', SHA2('$temp_password', 256))";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	try
 	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Add user list error: " . mysqli_error($db_conn);
+		bbs_q_exec($db_conn, "INSERT INTO user_list(username, temp_password) values(?, SHA2(?, 256))",
+			array($username, $temp_password));
+		$uid = bbs_insert_id($db_conn);
 
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
+		bbs_q_exec($db_conn, "INSERT INTO user_reginfo(UID, name, birthday, signup_dt, signup_ip)
+				VALUES(?, ?, ?, NOW(), ?)",
+			array($uid, $realname, "$year-$month-$day", client_addr()));
+
+		bbs_q_exec($db_conn, "INSERT INTO user_pubinfo(UID, nickname, email, gender, gender_pub, qq, last_login_dt)
+				VALUES(?, ?, ?, ?, ?, ?, NOW())",
+			array($uid, $nickname, $email, $gender, $gender_public, $qq));
+
+		bbs_q_exec($db_conn, "INSERT INTO user_nickname(UID, nickname, begin_dt, begin_reason)
+				VALUES(?, ?, NOW(), 'R')",
+			array($uid, $nickname));
 	}
-
-	$uid = mysqli_insert_id($db_conn);
-
-	$sql = "INSERT INTO user_reginfo(UID, name, birthday, signup_dt, signup_ip)
-			VALUES($uid, '$realname', '$year-$month-$day', NOW(), '".
-			client_addr() . "')";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	catch (BbsDbError $e)
 	{
+		// The four rows belong to one registration and nothing is visible until the
+		// transaction commits, so one failed insert aborts all of it
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Add user reginfo error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-
-	$sql = "INSERT INTO user_pubinfo(UID, nickname, email, gender, gender_pub, qq, last_login_dt)
-			VALUES($uid, '$nickname', '$email', '$gender', $gender_public, '$qq', NOW())";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
-	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Add user pubinfo error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-
-	$sql = "INSERT INTO user_nickname(UID, nickname, begin_dt, begin_reason)
-			VALUES($uid, '$nickname', NOW(), 'R')";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
-	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Add user nickname error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Add user data error: ",
+			$e->getMessage(), $e->sql);
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -319,7 +272,7 @@
 	if ($ret == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Add email error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Add email error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -330,7 +283,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -342,7 +295,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));

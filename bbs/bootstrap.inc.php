@@ -66,17 +66,12 @@
 			bbs_json($result_set);
 		}
 
-		// Turns a query failure into the response shape the pages already expect. The
-		// driver text names tables and columns and the statement carries the submitted
-		// values, so both go to the error log; the caller is told that the operation
-		// failed and nothing about which one, since no client-side retry differs
+		// Turns a query failure into the response shape the pages already expect,
+		// keeping only the envelope and the exit here
 		function bbs_fail_db(array $result_set, string $prefix, BbsDbError $e) : never
 		{
-			error_log("bbs: " . $prefix . $e->getMessage() .
-				($e->sql !== "" ? " | " . $e->sql : ""));
-
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "数据库操作失败，请稍后重试";
+			$result_set["return"]["message"] = bbs_db_error_logged($prefix, $e->getMessage(), $e->sql);
 
 			bbs_json($result_set);
 		}

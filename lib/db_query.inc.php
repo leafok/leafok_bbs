@@ -10,6 +10,17 @@
 			public string $sql = "";
 		}
 
+		// The client-visible half of a query failure. A driver error names tables and
+		// columns and a statement carries the submitted values, so both belong in the
+		// error log; the caller learns only that the operation failed, since no
+		// client-side retry differs. Callers keep their own envelope and exit shape.
+		function bbs_db_error_logged(string $prefix, string $detail, string $sql = "") : string
+		{
+			error_log("bbs: " . $prefix . $detail . ($sql !== "" ? " | " . $sql : ""));
+
+			return "数据库操作失败，请稍后重试";
+		}
+
 		function bbs_stmt(mysqli $db_conn, string $sql, array $params) : mysqli_stmt
 		{
 			$stmt = $db_conn->prepare($sql);

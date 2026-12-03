@@ -1,6 +1,7 @@
 <?php
 	require_once "../lib/common.inc.php";
 	require_once "../lib/db_open.inc.php";
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/passwd.inc.php";
 	require_once "../lib/client_addr.inc.php";
 	require_once "../lib/send_mail.inc.php";
@@ -48,45 +49,34 @@
 	}
 
 	// Begin transaction
-	$rs = mysqli_query($db_conn, "SET autocommit=0");
+	$rs = mysqli_query($db_conn, "SET autocommit=0") && mysqli_query($db_conn, "BEGIN");
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
 	}
 
-	$rs = mysqli_query($db_conn, "BEGIN");
-	if ($rs == false)
+	try
+	{
+		$row = bbs_q_one($db_conn, "SELECT user_list.UID, username, email FROM user_list
+				INNER JOIN user_pubinfo ON user_list.UID = user_pubinfo.UID
+				WHERE user_list.enable AND username = ? and email = ?",
+			array($username, $email));
+	}
+	catch (BbsDbError $e)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query user info error: ",
+			$e->getMessage(), $e->sql);
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
 	}
 
-	// Secure SQL statement
-	$username = mysqli_real_escape_string($db_conn, $username);
-	$email = mysqli_real_escape_string($db_conn, $email);
-
-	$sql = "SELECT user_list.UID, username, email FROM user_list
-			INNER JOIN user_pubinfo ON user_list.UID = user_pubinfo.UID
-			WHERE user_list.enable AND username = '$username' and email = '$email'";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
-	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query user info error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-
-	if ($row = mysqli_fetch_array($rs))
+	if ($row != null)
 	{
 		$uid = $row["UID"];
 		$username = $row["username"];
@@ -104,32 +94,34 @@
 		exit(json_encode($result_set));
 	}
 
-	mysqli_free_result($rs);
-
 	$temp_password = gen_passwd(10);
 
-	$sql = "UPDATE user_list SET temp_password = SHA2('$temp_password', 256)
-			WHERE UID = $uid";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	try
+	{
+		bbs_q_exec($db_conn, "UPDATE user_list SET temp_password = SHA2(?, 256)
+				WHERE UID = ?", array($temp_password, $uid));
+	}
+	catch (BbsDbError $e)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Update password error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Update password error: ",
+			$e->getMessage(), $e->sql);
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
 	}
 
 	//Add Log
-	$sql = "INSERT INTO send_pass_log(UID, dt, ip) VALUES($uid, NOW(), '" .
-			client_addr() . "')";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	try
+	{
+		bbs_q_exec($db_conn, "INSERT INTO send_pass_log(UID, dt, ip) VALUES(?, NOW(), ?)",
+			array($uid, client_addr()));
+	}
+	catch (BbsDbError $e)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Add log error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Add log error: ",
+			$e->getMessage(), $e->sql);
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -151,28 +143,18 @@
 	if ($ret == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Add email error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Add email error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
 	}
 
-	// Commit transaction
-	$rs = mysqli_query($db_conn, "COMMIT");
+	// Commit transaction and restore autocommit
+	$rs = mysqli_query($db_conn, "COMMIT") && mysqli_query($db_conn, "SET autocommit=1");
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
-
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
-	}
-
-	$rs = mysqli_query($db_conn, "SET autocommit=1");
-	if ($rs == false)
-	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));

@@ -1,4 +1,5 @@
 <?php
+require_once "../lib/db_query.inc.php";
 if (!isset($_BBS_PRIV_CLASS_INIT_))
 {
 	$_BBS_PRIV_CLASS_INIT_ = 1;
@@ -99,7 +100,7 @@ if (!isset($_BBS_PRIV_CLASS_INIT_))
 			$rs = mysqli_query($db_conn, $sql);
 			if ($rs == false)
 			{
-				echo ("Query user list error: " . mysqli_error($db_conn));
+				echo (bbs_db_error_logged("Query user list error: ", mysqli_error($db_conn)));
 				return 2;
 			}
 			if($row = mysqli_fetch_array($rs))
@@ -115,7 +116,7 @@ if (!isset($_BBS_PRIV_CLASS_INIT_))
 			$rs = mysqli_query($db_conn, $sql);
 			if ($rs == false)
 			{
-				echo ("Query admin info error: " . mysqli_error($db_conn));
+				echo (bbs_db_error_logged("Query admin info error: ", mysqli_error($db_conn)));
 				return 2;
 			}
 
@@ -134,7 +135,7 @@ if (!isset($_BBS_PRIV_CLASS_INIT_))
 			$rs = mysqli_query($db_conn, $sql);
 			if ($rs == false)
 			{
-				echo ("Query master info error: " . mysqli_error($db_conn));
+				echo (bbs_db_error_logged("Query master info error: ", mysqli_error($db_conn)));
 				return 2;
 			}
 			while ($row = mysqli_fetch_array($rs))
@@ -153,7 +154,7 @@ if (!isset($_BBS_PRIV_CLASS_INIT_))
 			$rs = mysqli_query($db_conn, $sql);
 			if ($rs == false)
 			{
-				echo ("Query section info error: " . mysqli_error($db_conn));
+				echo (bbs_db_error_logged("Query section info error: ", mysqli_error($db_conn)));
 				return 2;
 			}
 			while ($row = mysqli_fetch_array($rs))
@@ -181,7 +182,7 @@ if (!isset($_BBS_PRIV_CLASS_INIT_))
 			$rs = mysqli_query($db_conn, $sql);
 			if ($rs == false)
 			{
-				echo ("Query section ban info error: " . mysqli_error($db_conn));
+				echo (bbs_db_error_logged("Query section ban info error: ", mysqli_error($db_conn)));
 				return 2;
 			}
 			while ($row = mysqli_fetch_array($rs))

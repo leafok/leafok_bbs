@@ -1,5 +1,6 @@
 <?php
 	require_once "../lib/db_open.inc.php";
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/lml.inc.php";
 	require_once "../lib/str_process.inc.php";
 	require_once "../lib/upload.inc.php";
@@ -217,22 +218,20 @@
 		$photo_uploaded = true;
 	}
 
-	// Secure SQL statement
-	$introduction = mysqli_real_escape_string($db_conn, $introduction);
-	$sign_1 = mysqli_real_escape_string($db_conn, $sign_1);
-	$sign_2 = mysqli_real_escape_string($db_conn, $sign_2);
-	$sign_3 = mysqli_real_escape_string($db_conn, $sign_3);
-
-	$sql = "UPDATE user_pubinfo SET user_timezone = '$user_tz', introduction = '$introduction', ".
-		"sign_1 = '$sign_1', sign_2 = '$sign_2', sign_3 = '$sign_3', ".
-		($photo_uploaded ? "photo = 999, photo_enable = 0, photo_ext='$ext'" : "photo = $photo") .
-		" WHERE UID=" . $_SESSION["BBS_uid"];
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	try
+	{
+		bbs_q_exec($db_conn, "UPDATE user_pubinfo SET user_timezone = ?, introduction = ?, ".
+			"sign_1 = ?, sign_2 = ?, sign_3 = ?, ".
+			($photo_uploaded ? "photo = 999, photo_enable = 0, photo_ext = ?" : "photo = ?") .
+			" WHERE UID = ?",
+			array($user_tz, $introduction, $sign_1, $sign_2, $sign_3,
+				($photo_uploaded ? $ext : $photo), $_SESSION["BBS_uid"]));
+	}
+	catch (BbsDbError $e)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Update data error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Update data error: ",
+			$e->getMessage(), $e->sql);
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));

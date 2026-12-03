@@ -1,5 +1,6 @@
 <?php
 	require_once "../lib/cache_ver.inc.php";
+	require_once "../lib/db_query.inc.php";
 	require_once "../bbs/section_list.inc.php";
 
 	function section_menu_gen(mysqli $db_conn) : string
@@ -32,7 +33,7 @@
 
 			if ($ret == false)
 			{
-				echo mysqli_error($db_conn);
+				echo (bbs_db_error_logged("Query section list error: ", mysqli_error($db_conn)));
 			}
 
 			foreach ($section_hierachy as $c_index => $section_class)

@@ -1,4 +1,5 @@
 <?php
+require_once "../lib/db_query.inc.php";
 require_once "../lib/common.inc.php";
 require_once "../bbs/user_priv.inc.php";
 
@@ -12,7 +13,7 @@ function load_user_info($uid, $db_conn)
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Read data error: " . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Read data error: ", mysqli_error($db_conn)));
 		exit();
 	}
 

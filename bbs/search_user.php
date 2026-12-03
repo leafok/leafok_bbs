@@ -1,4 +1,5 @@
 <?php
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/db_open.inc.php";
 	require_once "./session_init.inc.php";
 	require_once "./user_level.inc.php";
@@ -27,7 +28,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo("Count online user error" . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Count online user error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -60,7 +61,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo("Query user error" . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Query user error: ", mysqli_error($db_conn)));
 		exit();
 	}
 
@@ -117,7 +118,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo("Query user error" . mysqli_error($db_conn));
+		echo (bbs_db_error_logged("Query user error: ", mysqli_error($db_conn)));
 		exit();
 	}
 

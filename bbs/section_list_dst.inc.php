@@ -1,4 +1,5 @@
 <?php
+	require_once "../lib/db_query.inc.php";
 	require_once "../bbs/section_list.inc.php";
 
 	function section_list_dst(mysqli $db_conn, int $sid_exclude = 0) : string
@@ -25,7 +26,7 @@
 
 		if ($ret == false)
 		{
-			echo mysqli_error($db_conn);
+			bbs_db_error_logged("Query section list error: ", mysqli_error($db_conn));
 
 			echo <<<HTML
 				<option value="0">---数据查询错误---</option>

@@ -1,5 +1,6 @@
 <?php
 	require_once "../lib/db_open.inc.php";
+	require_once "../lib/db_query.inc.php";
 	require_once "../lib/str_process.inc.php";
 	require_once "../lib/cache_ver.inc.php";
 	require_once "./session_init.inc.php";
@@ -91,17 +92,12 @@
 		exit(json_encode($result_set));
 	}
 
-	// Secure SQL statement
-	$title = mysqli_real_escape_string($db_conn, $title);
-	$comment = mysqli_real_escape_string($db_conn, $comment);
-	$announcement = mysqli_real_escape_string($db_conn, $announcement);
-
 	// Begin transaction
 	$rs = mysqli_query($db_conn, "SET autocommit=0");
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -111,7 +107,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -124,7 +120,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Query section error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Query section error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -157,7 +153,7 @@
 		if ($rs == false)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = "Query section list error: " . mysqli_error($db_conn);
+			$result_set["return"]["message"] = bbs_db_error_logged("Query section list error: ", mysqli_error($db_conn));
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -203,7 +199,7 @@
 					if ($ret == false)
 					{
 						$result_set["return"]["code"] = -2;
-						$result_set["return"]["message"] = "Update section error: " . mysqli_error($db_conn);
+						$result_set["return"]["message"] = bbs_db_error_logged("Update section error: ", mysqli_error($db_conn));
 
 						mysqli_close($db_conn);
 						exit(json_encode($result_set));
@@ -227,7 +223,7 @@
 			if ($rs == false)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Update section error: " . mysqli_error($db_conn);
+				$result_set["return"]["message"] = bbs_db_error_logged("Update section error: ", mysqli_error($db_conn));
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
@@ -245,7 +241,7 @@
 			if ($rs == false)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = "Update section error: " . mysqli_error($db_conn);
+				$result_set["return"]["message"] = bbs_db_error_logged("Update section error: ", mysqli_error($db_conn));
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
@@ -253,28 +249,36 @@
 		}
 	}
 
+	// The administrator's form also carries the section's identity
 	if ($_SESSION["BBS_priv"]->checklevel(P_ADMIN_M))
 	{
-		$sql = "UPDATE section_config SET sname = '$sname', title = '$title',
-				exp_get = $exp_get, recommend = $recommend, read_user_level = $read_user_level,
-				write_user_level = $write_user_level, comment = '$comment',
-				announcement = '$announcement', ex_update = $ex_update, ex_menu_update = $ex_update,
-				set_UID = " . $_SESSION["BBS_uid"] . ", set_dt = NOW(), set_ip='" .
-				client_addr() ."' WHERE SID = $sid";
+		$sql = "UPDATE section_config SET sname = ?, title = ?,
+				exp_get = ?, recommend = ?, read_user_level = ?,
+				write_user_level = ?, comment = ?,
+				announcement = ?, ex_update = ?, ex_menu_update = ?,
+				set_UID = ?, set_dt = NOW(), set_ip = ? WHERE SID = ?";
+		$params = array($sname, $title, $exp_get, $recommend, $read_user_level, $write_user_level,
+			$comment, $announcement, $ex_update, $ex_update,
+			$_SESSION["BBS_uid"], client_addr(), $sid);
 	}
 	else
 	{
-		$sql = "UPDATE section_config SET comment = '$comment',
-				announcement = '$announcement', ex_update = $ex_update, ex_menu_update = $ex_update,
-				set_UID = " . $_SESSION["BBS_uid"] . ", set_dt = NOW(), set_ip='" .
-				client_addr() ."' WHERE SID = $sid";
+		$sql = "UPDATE section_config SET comment = ?,
+				announcement = ?, ex_update = ?, ex_menu_update = ?,
+				set_UID = ?, set_dt = NOW(), set_ip = ? WHERE SID = ?";
+		$params = array($comment, $announcement, $ex_update, $ex_update,
+			$_SESSION["BBS_uid"], client_addr(), $sid);
 	}
 
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	try
+	{
+		bbs_q_exec($db_conn, $sql, $params);
+	}
+	catch (BbsDbError $e)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Update section data error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Update section data error: ",
+			$e->getMessage(), $e->sql);
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -285,7 +289,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));

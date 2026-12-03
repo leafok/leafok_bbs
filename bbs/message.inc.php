@@ -1,4 +1,5 @@
 <?php
+	require_once "../lib/db_query.inc.php";
 	function check_new_msg(int $uid, mysqli $db_conn) : int
 	{
 		$new_msg = 0;
@@ -9,7 +10,7 @@
 		$rs = mysqli_query($db_conn, $sql);
 		if ($rs == false)
 		{
-			echo("Query message error: " . mysqli_error($db_conn));
+			echo (bbs_db_error_logged("Query message error: ", mysqli_error($db_conn)));
 			return -1;
 		}
 
