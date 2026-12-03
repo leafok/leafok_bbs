@@ -1,0 +1,255 @@
+-- bbs list pages: a covering index for the count, and the indexes nothing asks for
+--
+-- Follows 2026-12-02_bbs_mixed_index.sql, which is applied. Both statements below
+-- have been run: the live index set on bbs is the ten listed at the end of this note.
+-- The ordering work was already finished; what these two do is the page's own count,
+-- and a cleanup that the count makes free. The one thing the live table did not agree
+-- with the copy on is recorded in the verification block at the end.
+--
+-- 1. The listing is no longer the cost. bbs/list.php asks two questions with the
+--    same WHERE, and only the first one got fixed:
+--
+--    SELECT * FROM bbs FORCE INDEX (bbs_mixed)
+--          WHERE SID = 13 AND visible AND title LIKE '%的%'
+--          ORDER BY ontop DESC, sub_dt DESC LIMIT 0, 20;      0.48 ms
+--
+--    SELECT count(*) FROM bbs WHERE SID = 13 AND visible AND title LIKE '%的%';   3.90 ms
+--
+--    The count cannot use an ordered access, so it reads the whole section through
+--    bbs_list (EXPLAIN key_len=2, 3318 rows) and tests title on the clustered rows.
+--    The only lever left is to make those rows not have to be read: title is in the
+--    index, so the count becomes an index-only scan of the section.
+--
+--    Measured on a copy of the live table (27897 rows), best of 7 rounds:
+--
+--    reply count, '%的%'          bbs_list, reads the rows        3.90 ms
+--    reply count, '%的%'          bbs_cover, Using index          1.03 ms
+--    reply count, nothing matches section walk either way         3.76 ms -> 1.04 ms
+--    topic count,  '%的%'         bbs_list len=5, 578 rows        0.78 ms -> 0.31 ms
+--    trash listing, visible = 0   bbs_list + filesort             1.04 ms -> 0.10 ms
+--
+--    The last line is a bonus, not the reason: with visible in the index, the
+--    moderate trash listing gets an equality prefix (SID, TID, visible) instead of
+--    filtering 578 rows for the handful that are hidden.
+--
+-- 2. What does not move. Twenty statement shapes were compared before and after,
+--    taken from bbs/list.php, bbs/main.php, bbs/search_article.php,
+--    www/load_doc_list.inc.php, bbs/view_article.php, bbs/check_sub.inc.php and
+--    manage/*.php. Only the two counts and the trash listing changed plans. The
+--    topic listing stays on bbs_list (0.23 ms), the forced reply listing stays on
+--    bbs_mixed, and no SELECT * prefers the new index, which is what makes it safe
+--    to add without a hint: it is chosen exactly where it is covering and nowhere
+--    else. Building it took 0.96 s. title averages 30.4 bytes (max 115), so an entry
+--    is about 40 bytes: roughly 1.1 MB of payload, 1.7 MB with B-tree slack, against
+--    20 articles added in the last year.
+--
+-- 3. The remaining filesorts are small-set sorts and none of them justify an index.
+--    All measured on the same copy:
+--
+--    sort=reply, ontop DESC + last_reply_dt DESC (bbs/list.php:39)
+--        578 rows, filesort, 1.26 ms. A fourth composite
+--        (SID, TID, ontop DESC, last_reply_dt DESC) forced gives 0.23 ms at offset 0
+--        but 1.15 ms at offset 200: the deep pages gain nothing, because the
+--        offset has to be walked either way. Rejected.
+--
+--    sort=hot, ontop DESC + (view_count + reply_count) DESC (bbs/list.php:42)
+--        1.30 ms. An expression cannot be index served; (SID, TID, ontop DESC,
+--        view_count DESC, reply_count DESC) measured the same 1.30 ms. A generated
+--        heat column would work and is not worth it at this size.
+--
+--    bbs/main.php:56 onshelf   bbs_recent range, filesort of a handful  0.15 ms
+--    bbs/main.php:82 hotspots  sub_dt 7-day window, expression sort     0.12 ms
+--    bbs/main.php:109 latest   48 sections, temp + filesort             0.95 ms
+--    www/load_doc_list.inc.php:60 ontop DESC, AID DESC, 205 rows        0.45 ms
+--    bbs/view_article.php:391  one thread, 23 rows; the longest topic
+--                              in the database has 72 replies          0.18 ms
+--    bbs/view_article.php:204  PRIMARY range with LIMIT 1; the
+--                              rows=14118 in EXPLAIN is an estimate,
+--                              not rows visited                        0.15 ms
+--    msg_read, article_audit, search_user, section_list, user_online
+--                              tables of 59 to 1992 rows               all under 0.2 ms
+--    manage/article_stat.php:27 GROUP BY UID over 27897 rows, 3.4 ms -
+--                              a hand run admin page, not a request
+--
+-- 4. The five indexes nothing asks for. Grep over everything that shares this
+--    database - fenglin, ~/Development/lbbs, ~/Development/lbbs-rust, and the
+--    legacy copy in ~/Development/lbbs-combo:
+--
+--    title (title(10))   no = and no prefix LIKE anywhere. Every title predicate is
+--                        LIKE '%kw%', which a prefix index cannot serve and a full
+--                        column index serves only as a covering scan (that is what
+--                        bbs_cover above is for).
+--    old_SID             written by bbs/article_service_move.php:130, never read as
+--                        a condition; zero occurrences in the two LBBS trees.
+--    view_count          appears as a condition only in the hotspots statement
+--                        (bbs/main.php:80, www/load_doc_list.inc.php:98,
+--                        lbbs utils/bin/gen_top.php:35, lbbs-rust src/gen_top.rs:42),
+--                        and that one is measured on the sub_dt range: dropping the
+--                        index left the plan and the 0.12 ms unchanged. This is the
+--                        one line that is evidence rather than proof: if the 7 day
+--                        window ever stops being the selective term, this statement
+--                        would want the index back.
+--    reply_count         only db_repair.php:62 (TID = 0 AND reply_count > 0), which
+--                        is measured on key=TID: 6.08 ms with the index, 6.10 ms
+--                        without.
+--    last_reply_dt       only in the ORDER BY of sort=reply, which filesorts anyway.
+--
+--    LBBS reads bbs by AID, TID and SID only: its listing sweep is
+--    "WHERE bbs.AID >= ? ORDER BY bbs.AID LIMIT ?" (section_list_loader.c:222), and
+--    reply_count and last_reply_dt appear there as UPDATE targets, never as
+--    conditions. Dropping all five frees roughly the space the new index costs.
+--
+-- 5. An empty sys.schema_unused_indexes is not the agreement it looks like. The view
+--    selects on the combined event count being zero - SHOW CREATE VIEW
+--    sys.schema_unused_indexes to confirm the predicate, the fenglin user cannot read
+--    it - and the combined count is reads *and* writes together, so an index that only
+--    ever gets maintained by INSERT and UPDATE on its table is not reported as unused
+--    however few rows it serves. bbs is written to on every post, so if that is the
+--    predicate then the view returns nothing here whatever the indexes are worth.
+--    Either way, the counters to look at are per index and split:
+--
+--    SELECT index_name, count_read, count_fetch, count_insert + count_update
+--           + count_delete AS written
+--      FROM performance_schema.table_io_waits_summary_by_index_usage
+--     WHERE object_schema = DATABASE() AND object_name = 'bbs'
+--     ORDER BY count_read;
+--    SHOW GLOBAL STATUS LIKE 'Uptime';
+--
+--    That table having no rows at all, or rows with NULL in every column, means the
+--    waits instrument is off and the counters are unavailable. Rows with numbers
+--    where title, old_SID, view_count, reply_count and last_reply_dt show
+--    count_read = 0 and written > 0 is the clean version of this argument: maintained,
+--    never read. Uptime matters because the counters restart with the server: after a
+--    short one an index that a rarely run page does need can still read zero, which is
+--    why the code grep of section 4 is the primary evidence here and the counters are
+--    the confirmation.
+--
+--    One more reason not to lean on the counters the other way: a scan with no usable
+--    key is recorded against whichever secondary index the optimizer walked, so
+--    GROUP BY UID over the whole table marks the UID index as read. A non-zero
+--    count_read never proves an index is needed, only zero proves it is not read.
+
+-- Step one: the covering index. Online on InnoDB, same as the two statements before
+-- it in this directory.
+ALTER TABLE `bbs`
+	ADD INDEX `bbs_cover` (`SID`, `TID`, `visible`, `title`),
+	ALGORITHM = INPLACE, LOCK = NONE;
+
+-- Verify: both counts of list.php report Using index and no longer bbs_list, and the
+-- listings keep the plans they have now.
+--
+-- EXPLAIN SELECT count(*) FROM bbs WHERE SID = 13 AND visible AND title LIKE '%的%';
+-- EXPLAIN SELECT count(*) FROM bbs WHERE SID = 13 AND TID = 0 AND visible AND title LIKE '%的%';
+-- EXPLAIN SELECT * FROM bbs WHERE SID = 13 AND TID = 0 AND visible AND title LIKE '%的%'
+--         ORDER BY ontop DESC, sub_dt DESC LIMIT 0, 20;
+--
+-- Expected: both counts report Using index on bbs_cover and the listings keep the plans
+-- they have now. On five of the six largest sections the optimizer does choose the
+-- covering index by itself; the exception, and the hint it forced, are at the end of this
+-- note.
+--
+-- Rollback: not a clean one after all, since the count of bbs/list.php now names this
+-- index (see the verification block below). Hint and index go together, as with
+-- bbs_mixed; without the hint the count statement fails with "Key 'bbs_cover' doesn't
+-- exist".
+--
+-- ALTER TABLE `bbs` DROP INDEX `bbs_cover`, ALGORITHM = INPLACE, LOCK = NONE;
+
+-- Step two, separately, after the counters above are read or the greps are believed:
+-- the dead ones go. Kept out of the first statement so the win in step one is not
+-- coupled to a cleanup. ALGORITHM = INPLACE was proven for DROP INDEX on this table
+-- by the rollback clause of 2026-12-02_bbs_list_index.sql, which dropped SID the same
+-- way.
+ALTER TABLE `bbs`
+	DROP INDEX `title`,
+	DROP INDEX `old_SID`,
+	DROP INDEX `view_count`,
+	DROP INDEX `reply_count`,
+	DROP INDEX `last_reply_dt`,
+	ALGORITHM = INPLACE, LOCK = NONE;
+
+-- Rollback:
+--
+-- ALTER TABLE `bbs`
+--	ADD INDEX `title` (`title`(10)), ADD INDEX `old_SID` (`old_SID`),
+--	ADD INDEX `view_count` (`view_count`), ADD INDEX `reply_count` (`reply_count`),
+--	ADD INDEX `last_reply_dt` (`last_reply_dt`),
+--	ALGORITHM = INPLACE, LOCK = NONE;
+--
+-- Applied on 2026-12-03. The live index set on bbs is now PRIMARY(AID), CID, UID,
+-- sub_dt, TID, last_reply_UID, bbs_list, bbs_recent, bbs_mixed, bbs_cover, and
+-- TODO/sql/db_stru.sql matches it. Live timings, best of 9, guest pages rendering
+-- clean (main.php, list.php in all three sort modes and both depth, search_article
+-- with and without trash, view_article):
+--
+--   reply count, SID 1                     0.92 ms   bbs_cover, chosen by itself
+--   reply count, SID 17 / 15 / 51 / 10     0.97 / 0.71 / 0.73 / 0.48 ms, same
+--   reply count, SID 13                    4.58 ms   bbs_list - see below
+--   reply count, SID 13 forced             1.02 ms   bbs_cover
+--   topic count, SID 13                    0.30 ms   bbs_cover, range len=6
+--   trash listing, visible = 0             0.10 ms   bbs_cover, ref len=6
+--   count with no keyword, unforced        3.87 ms -> 0.56 ms forced
+--   listings unchanged: topic 0.26 ms offset 0, 1.24 ms offset 200 (bbs_list len=5);
+--   reply 0.22 and 1.72 ms (bbs_mixed len=2, as hinted); sort=reply 1.38 ms and
+--   sort=hot 1.33 ms still on bbs_list with a filesort, both rejected in section 3
+--   no other statement moved: main.php 0.11 / 0.11 / 0.88 ms, www doc list 0.44 ms,
+--   multi section search 0.22 ms, reply ids 0.10 ms, prev/next 0.16 ms,
+--   db_repair's reply_count scan 6.69 ms still key=TID, article_stat 3.62 ms
+--
+-- Five of the six largest sections take the covering index without being told. The
+-- exception is a statistics artifact, and the signature is exact: the estimate on
+-- bbs_cover equals the true row count in every section but one.
+--
+--   SID  true rows   bbs_cover rows_examined_per_scan   unforced choice
+--   1    3086         3086                              bbs_cover
+--   17   2775         2775                              bbs_cover
+--   15   2428         2428                              bbs_cover
+--   51   2263         2263                              bbs_cover
+--   10   1430         1430                              bbs_cover
+--   13   3318         6000  <-- stale                   bbs_list
+--
+-- For SID 13 the covering access is priced at 838.78 against 740.55 for bbs_list, and
+-- the whole difference is that 6000 versus 3318.
+--
+-- ANALYZE TABLE `bbs` was run and reported status OK; the estimate did not move. So the
+-- 6000 is not a value that went stale, it is what the sampled rows-per-key statistic for
+-- this index says about SID 13 - bbs_cover is the widest index on the table (title rides
+-- in it) and its persistent statistics are gathered from a fixed page sample, so the
+-- busiest key prefix is the one the sample gets wrong. The two ways out are:
+--
+--   ALTER TABLE `bbs` STATS_PERSISTENT = 1, STATS_SAMPLE_PAGES = 256;
+--   ANALYZE TABLE `bbs`;
+--
+-- which sharpens the estimate for everything on the table but is a server-side knob
+-- turned one table at a time, or the hint, which is local and does not depend on a
+-- statistic staying accurate. The hint was taken: the count of bbs/list.php:82 reads
+--
+--   SELECT count(*) AS article_count FROM bbs FORCE INDEX (bbs_cover) ...
+--
+-- Measured per shape, unforced against forced, SID 13 (and SID 1 and 17 in the same
+-- table of results, all agreeing):
+--
+--   reply mode, keyword        4.54 -> 1.02 ms
+--   reply mode, no match       4.52 -> 1.04 ms
+--   reply mode, no keyword     3.86 -> 0.57 ms
+--   topic mode, keyword        0.31 -> 0.30 ms   (already chosen unforced)
+--   excerption filter, topic   0.92 -> 0.49 ms
+--   excerption filter, reply   4.35 -> 2.02 ms
+--   empty keyword, topic       0.26 -> 0.24 ms
+--
+-- Forcing lost on none of them, on any section. The values are the values: 688 count
+-- statements over all 43 sections with rows, each in topic and reply mode, with and
+-- without the excerption filter, for four keyword patterns, compared forced against
+-- unforced - 0 differing.
+--
+-- search_article.php:118, the other count on bbs, is deliberately left unhinted. Its
+-- WHERE carries a date window, and unforced it is measured on bbs_recent at 0.17 ms
+-- where bbs_cover would take 1.07 ms; forcing the covering index there would be a
+-- regression. The hint belongs on the statement that filters a section by title and
+-- nothing else, which is the one list.php runs.
+--
+-- The dropped indexes were confirmed absent from every consumer first: see section 4.
+-- Nothing in fenglin, lbbs, lbbs-rust or lbbs-combo refers to them by name. The index
+-- names in the SQL are now two, both in bbs/list.php: FORCE INDEX (bbs_mixed) on the
+-- reply listing and FORCE INDEX (bbs_cover) on the count, and each is tied to its
+-- index in the rollback above.

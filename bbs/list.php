@@ -72,7 +72,14 @@
 		$section_title = $section["s_title"];
 		$announcement = $section["announcement"];
 
-		$toa = bbs_q_value($db_conn, "SELECT count(*) AS article_count FROM bbs" . $where, $where_param);
+		// The count has no order to exploit, only columns to test, and bbs_cover carries
+		// visible and title, so the section is walked inside the index instead of row by
+		// row. The planner prices that index from a sampled rows-per-key estimate which
+		// reads 6000 for the 3318 rows of the busiest section even after ANALYZE TABLE,
+		// and prefers bbs_list with one lookup per row: 4.5 ms against 1.0 ms. Every
+		// other section picks bbs_cover on its own and forcing lost on none of the
+		// shapes measured, the excerption filter and an absent keyword included
+		$toa = bbs_q_value($db_conn, "SELECT count(*) AS article_count FROM bbs FORCE INDEX (bbs_cover)" . $where, $where_param);
 
 		$page_total = ceil($toa / $rpp);
 		if ($page > $page_total)

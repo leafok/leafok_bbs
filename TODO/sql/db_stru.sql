@@ -345,15 +345,11 @@ ALTER TABLE `bbs`
   ADD PRIMARY KEY (`AID`),
   ADD UNIQUE KEY `CID` (`CID`),
   ADD KEY `UID` (`UID`),
-  ADD KEY `reply_count` (`reply_count`),
-  ADD KEY `last_reply_dt` (`last_reply_dt`),
-  ADD KEY `view_count` (`view_count`),
   ADD KEY `sub_dt` (`sub_dt`),
-  ADD KEY `title` (`title`(10)),
-  ADD KEY `old_SID` (`old_SID`),
   ADD KEY `bbs_list` (`SID`, `TID`, `ontop` DESC, `sub_dt` DESC),
   ADD KEY `bbs_recent` (`SID`, `sub_dt`),
   ADD KEY `bbs_mixed` (`SID`, `ontop` DESC, `sub_dt` DESC),
+  ADD KEY `bbs_cover` (`SID`, `TID`, `visible`, `title`),
   ADD KEY `TID` (`TID`),
   ADD KEY `last_reply_UID` (`last_reply_UID`);
 
