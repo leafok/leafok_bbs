@@ -48,6 +48,40 @@
 		exit(json_encode($result_set));
 	}
 
+	// A reset mails a password, so one submission is worth a request to a stranger's
+	// inbox. The login page escalates repeated failures to a captcha; this form has no
+	// captcha field and adding one would change the page, so a burst is refused instead.
+	// send_pass_log is written by every reset that reaches the mail, so the counters need
+	// nothing new.
+	$sql = "SELECT COUNT(*) AS sent_count FROM send_pass_log
+			WHERE dt >= SUBDATE(NOW(), INTERVAL 10 MINUTE) AND ip LIKE ?";
+
+	try
+	{
+		$sent_count = bbs_q_value($db_conn, $sql, array(client_addr(1)));
+	}
+	catch (BbsDbError $e)
+	{
+		$result_set["return"]["code"] = -2;
+		$result_set["return"]["message"] = bbs_db_error_logged("Query reset log error: ", $e->getMessage(), $e->sql);
+
+		mysqli_close($db_conn);
+		exit(json_encode($result_set));
+	}
+
+	// Five resets from one /24 in ten minutes is a script, not a user who forgot a password
+	if ($sent_count >= 5)
+	{
+		$result_set["return"]["code"] = -1;
+		array_push($result_set["return"]["errorFields"], array(
+			"id" => "username",
+			"errMsg" => "操作过于频繁，请稍后再试",
+		));
+
+		mysqli_close($db_conn);
+		exit(json_encode($result_set));
+	}
+
 	// Begin transaction
 	$rs = mysqli_query($db_conn, "SET autocommit=0") && mysqli_query($db_conn, "BEGIN");
 	if ($rs == false)
@@ -88,6 +122,36 @@
 		array_push($result_set["return"]["errorFields"], array(
 			"id" => "username",
 			"errMsg" => "用户名和邮件地址不匹配",
+		));
+
+		mysqli_close($db_conn);
+		exit(json_encode($result_set));
+	}
+
+	// Two resets to one account in ten minutes also stops the account owner from using
+	// their own mail, so the account gets a tighter limit than the source
+	$sql = "SELECT COUNT(*) AS sent_count FROM send_pass_log
+			WHERE UID = ? AND dt >= SUBDATE(NOW(), INTERVAL 10 MINUTE)";
+
+	try
+	{
+		$sent_count = bbs_q_value($db_conn, $sql, array($uid));
+	}
+	catch (BbsDbError $e)
+	{
+		$result_set["return"]["code"] = -2;
+		$result_set["return"]["message"] = bbs_db_error_logged("Query reset log error: ", $e->getMessage(), $e->sql);
+
+		mysqli_close($db_conn);
+		exit(json_encode($result_set));
+	}
+
+	if ($sent_count >= 2)
+	{
+		$result_set["return"]["code"] = -1;
+		array_push($result_set["return"]["errorFields"], array(
+			"id" => "username",
+			"errMsg" => "操作过于频繁，请稍后再试",
 		));
 
 		mysqli_close($db_conn);
