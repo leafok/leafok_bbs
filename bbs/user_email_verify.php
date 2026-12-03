@@ -33,18 +33,20 @@
 		exit();
 	}
 
-	$sql = "SELECT email FROM user_modify_email_verify WHERE UID = " .
-			$_SESSION["BBS_uid"] . " AND complete = 0 AND verify_code = '$verify_code'";
+	$sql = "SELECT email FROM user_modify_email_verify WHERE UID = ? AND complete = 0 AND verify_code = ?";
 
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	try
 	{
-		echo (bbs_db_error_logged("Query data error: ", mysqli_error($db_conn)));
+		$row = bbs_q_one($db_conn, $sql, array(intval($_SESSION["BBS_uid"]), $verify_code));
+	}
+	catch (BbsDbError $e)
+	{
+		echo (bbs_db_error_logged("Query data error: ", $e->getMessage(), $e->sql));
 		mysqli_close($db_conn);
 		exit();
 	}
 
-	if ($row = mysqli_fetch_array($rs))
+	if ($row != null)
 	{
 		$email = $row["email"];
 	}
@@ -54,7 +56,6 @@
 		mysqli_close($db_conn);
 		exit();
 	}
-	mysqli_free_result($rs);
 
 	try
 	{
@@ -69,12 +70,15 @@
 	}
 
 	$sql = "UPDATE user_modify_email_verify set complete = 1
-			WHERE verify_code = '$verify_code' AND UID = " . intval($_SESSION["BBS_uid"]);
+			WHERE verify_code = ? AND UID = ?";
 
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	try
 	{
-		echo (bbs_db_error_logged("Update verify code error: ", mysqli_error($db_conn)));
+		bbs_q_exec($db_conn, $sql, array($verify_code, intval($_SESSION["BBS_uid"])));
+	}
+	catch (BbsDbError $e)
+	{
+		echo (bbs_db_error_logged("Update verify code error: ", $e->getMessage(), $e->sql));
 		mysqli_close($db_conn);
 		exit();
 	}

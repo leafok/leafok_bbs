@@ -50,19 +50,22 @@
 			exit(json_encode($result_set));
 		}
 
-		$sql = "SELECT UID FROM user_list WHERE LOWER(username) = LOWER('$username')";
+		$sql = "SELECT UID FROM user_list WHERE LOWER(username) = LOWER(?)";
 
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
+		try
+		{
+			$row = bbs_q_one($db_conn, $sql, array($username));
+		}
+		catch (BbsDbError $e)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = bbs_db_error_logged("Query user error: ", mysqli_error($db_conn));
+			$result_set["return"]["message"] = bbs_db_error_logged("Query user error: ", $e->getMessage(), $e->sql);
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
 		}
 
-		if ($row = mysqli_fetch_array($rs))
+		if ($row != null)
 		{
 			$uid = $row["UID"];
 		}
@@ -74,7 +77,6 @@
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
 		}
-		mysqli_free_result($rs);
 	}
 
 	$sid_list = array(-1);

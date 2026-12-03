@@ -1,4 +1,6 @@
 <?php
+	require_once __DIR__ . "/../lib/db_query.inc.php";
+
 //Log article operation into table bbs_article_log
 function article_op_log(int $aid, int $uid, string $op_type, string $ip_addr, ?mysqli $db_conn = null) : mysqli_result | bool
 {
@@ -20,11 +22,20 @@ function article_op_log(int $aid, int $uid, string $op_type, string $ip_addr, ?m
 	*/
 
 	$sql = "INSERT INTO bbs_article_op(AID, UID, type, op_dt, op_ip)
-			VALUES($aid, $uid, '$op_type', NOW(), '$ip_addr')";
+			VALUES(?, ?, ?, NOW(), ?)";
 
-	$ret = mysqli_query($db_conn, $sql);
+	// Callers test for false and report the driver error themselves, so the
+	// failure keeps the shape mysqli_query had instead of escaping as an exception
+	try
+	{
+		bbs_q_exec($db_conn, $sql, array($aid, $uid, $op_type, $ip_addr));
 
-	return $ret;
+		return true;
+	}
+	catch (BbsDbError $e)
+	{
+		return false;
+	}
 }
 
 //Add/Subtract user exp

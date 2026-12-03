@@ -31,22 +31,31 @@ if (!defined("_BBS_SESSION_INIT_"))
 
 	function keep_alive($db_conn)
 	{
-		$sql = "SELECT current_action FROM user_online WHERE SID='" .
-				session_sid() . "'";
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
+		try
+		{
+			$row = bbs_q_one($db_conn, "SELECT current_action FROM user_online WHERE SID = ?",
+				array(session_sid()));
+		}
+		catch (BbsDbError $e)
 		{
 			return false;
 		}
 
-		if ($row = mysqli_fetch_array($rs))
+		if ($row != null)
 		{
 			switch($row["current_action"])
 			{
 				case "exit":
-					$sql = "DELETE FROM user_online WHERE SID='" .
-							session_sid() . "'";
-					mysqli_query($db_conn, $sql);
+					try
+					{
+						bbs_q_exec($db_conn, "DELETE FROM user_online WHERE SID = ?", array(session_sid()));
+					}
+					catch (BbsDbError $e)
+					{
+						// The row is dropped by the retention job if this fails, and the
+						// session ends either way, so the request must not change shape
+						error_log("bbs: Delete online user error: " . $e->getMessage());
+					}
 
 					session_unset();
 					session_destroy();
@@ -63,16 +72,17 @@ if (!defined("_BBS_SESSION_INIT_"))
 			session_destroy();
 			force_login(3);
 		}
-		mysqli_free_result($rs);
 
 		//Update user_online status
-		$sql = "UPDATE user_online SET UID = " . $_SESSION["BBS_uid"] .
-				", ip = '" . client_addr() . "', current_action = 'WWW', login_tm = '".
-				date("Y-m-d H:i:s", $_SESSION["BBS_login_tm"]) . "', last_tm = NOW() " .
-				"WHERE SID = '" . session_sid() . "'";
+		$sql = "UPDATE user_online SET UID = ?, ip = ?, current_action = 'WWW', login_tm = ?, " .
+				"last_tm = NOW() WHERE SID = ?";
 
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
+		try
+		{
+			bbs_q_exec($db_conn, $sql, array(intval($_SESSION["BBS_uid"]), client_addr(),
+				date("Y-m-d H:i:s", $_SESSION["BBS_login_tm"]), session_sid()));
+		}
+		catch (BbsDbError $e)
 		{
 			return false;
 		}
@@ -132,15 +142,18 @@ if (!defined("_BBS_SESSION_INIT_"))
 		// Recover session from user_online table
 		$sql = "SELECT user_online.UID, user_list.username, login_tm, last_tm
 				FROM user_online INNER JOIN user_list ON user_online.UID = user_list.UID
-				WHERE SID = '" . session_sid() . "'";
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
+				WHERE SID = ?";
+		try
 		{
-			echo (bbs_db_error_logged("Query user_online error: ", mysqli_error($db_conn)));
+			$row = bbs_q_one($db_conn, $sql, array(session_sid()));
+		}
+		catch (BbsDbError $e)
+		{
+			echo (bbs_db_error_logged("Query user_online error: ", $e->getMessage(), $e->sql));
 			exit();
 		}
 
-		if ($row = mysqli_fetch_array($rs))
+		if ($row != null)
 		{
 			//Load User Information
 			if (load_user_info($row["UID"], $db_conn) == 0)
@@ -151,33 +164,37 @@ if (!defined("_BBS_SESSION_INIT_"))
 				$_SESSION["BBS_last_action_tm"] = strtotime($row["last_tm"]);
 			}
 		}
-		mysqli_free_result($rs);
 
 		if (client_addr() != "")
 		{
-			$sql = "INSERT INTO visit_log(dt, IP) VALUES(NOW(), '" . client_addr() . "')";
-			$rs = mysqli_query($db_conn, $sql);
-			if ($rs == false)
+			try
 			{
-				echo (bbs_db_error_logged("Add visit log error: ", mysqli_error($db_conn)));
+				bbs_q_exec($db_conn, "INSERT INTO visit_log(dt, IP) VALUES(NOW(), ?)", array(client_addr()));
+			}
+			catch (BbsDbError $e)
+			{
+				echo (bbs_db_error_logged("Add visit log error: ", $e->getMessage(), $e->sql));
 				exit();
 			}
 
-			$sql = "DELETE FROM user_online WHERE SID = '" . session_sid() . "'";
-			$rs = mysqli_query($db_conn, $sql);
-			if ($rs == false)
+			try
 			{
-				echo (bbs_db_error_logged("Delete online user error: ", mysqli_error($db_conn)));
+				bbs_q_exec($db_conn, "DELETE FROM user_online WHERE SID = ?", array(session_sid()));
+			}
+			catch (BbsDbError $e)
+			{
+				echo (bbs_db_error_logged("Delete online user error: ", $e->getMessage(), $e->sql));
 				exit();
 			}
 
-			$sql = "INSERT INTO user_online(SID, UID, ip, login_tm, last_tm) VALUES('" .
-					session_sid() . "', " . $_SESSION["BBS_uid"] . ", '" .
-					client_addr() . "', NOW(), NOW())";
-			$rs = mysqli_query($db_conn, $sql);
-			if ($rs == false)
+			try
 			{
-				echo (bbs_db_error_logged("Add online user error: ", mysqli_error($db_conn)));
+				bbs_q_exec($db_conn, "INSERT INTO user_online(SID, UID, ip, login_tm, last_tm) VALUES(?, ?, ?, NOW(), NOW())",
+					array(session_sid(), intval($_SESSION["BBS_uid"]), client_addr()));
+			}
+			catch (BbsDbError $e)
+			{
+				echo (bbs_db_error_logged("Add online user error: ", $e->getMessage(), $e->sql));
 				exit();
 			}
 		}

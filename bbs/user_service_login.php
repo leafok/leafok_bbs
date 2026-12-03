@@ -115,74 +115,80 @@
 		// Failed login attempts from the same source (subnet /24) during certain time period
 		$sql = "SELECT COUNT(*) AS err_count FROM user_err_login_log
 				WHERE login_dt >= SUBDATE(NOW(), INTERVAL 10 MINUTE)
-				AND login_ip LIKE '" . client_addr(1) . "'";
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
+				AND login_ip LIKE ?";
+
+		try
+		{
+			$err_count = bbs_q_value($db_conn, $sql, array(client_addr(1)));
+		}
+		catch (BbsDbError $e)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = bbs_db_error_logged("Query login log error: ", mysqli_error($db_conn));
+			$result_set["return"]["message"] = bbs_db_error_logged("Query login log error: ", $e->getMessage(), $e->sql);
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
 		}
 
-		if ($row = mysqli_fetch_array($rs))
+		if ($err_count >= 10)
 		{
-			if ($row["err_count"] >= 10)
-			{
-				$result_set["return"]["code"] = 1;
-				$result_set["return"]["message"] = "来源存在多次失败登陆尝试，请输入验证码";
+			$result_set["return"]["code"] = 1;
+			$result_set["return"]["message"] = "来源存在多次失败登陆尝试，请输入验证码";
 
-				mysqli_close($db_conn);
-				exit(json_encode($result_set));
-			}
+			mysqli_close($db_conn);
+			exit(json_encode($result_set));
 		}
-		mysqli_free_result($rs);
 
 		// Failed login attempts against the current username since last successful login
 		$sql = "SELECT COUNT(*) AS err_count FROM user_err_login_log
 				LEFT JOIN user_list ON user_err_login_log.username = user_list.username
 				LEFT JOIN user_pubinfo ON user_list.UID = user_pubinfo.UID
-				WHERE user_err_login_log.username = '$username'
+				WHERE user_err_login_log.username = ?
 				AND (user_err_login_log.login_dt >= user_pubinfo.last_login_dt
 				OR user_pubinfo.last_login_dt IS NULL)";
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
+
+		try
+		{
+			$err_count = bbs_q_value($db_conn, $sql, array($username));
+		}
+		catch (BbsDbError $e)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = bbs_db_error_logged("Query login log error: ", mysqli_error($db_conn));
+			$result_set["return"]["message"] = bbs_db_error_logged("Query login log error: ", $e->getMessage(), $e->sql);
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
 		}
 
-		if ($row = mysqli_fetch_array($rs))
+		if ($err_count >= 3)
 		{
-			if ($row["err_count"] >= 3)
-			{
-				$result_set["return"]["code"] = 1;
-				$result_set["return"]["message"] = "账户存在多次失败登陆尝试，请输入验证码";
+			$result_set["return"]["code"] = 1;
+			$result_set["return"]["message"] = "账户存在多次失败登陆尝试，请输入验证码";
 
-				mysqli_close($db_conn);
-				exit(json_encode($result_set));
-			}
+			mysqli_close($db_conn);
+			exit(json_encode($result_set));
 		}
-		mysqli_free_result($rs);
 	}
 
 	$sql = "SELECT UID, username, p_login, verified, temp_password,
-			password = MD5('$password') AS old_pass,
-			(temp_password = SHA2('$password', 256) OR temp_password = '$password') AS temp_pass
-			FROM user_list WHERE username = '$username' AND
-			(password = MD5('$password') OR password = SHA2('$password', 256) OR
-			temp_password = SHA2('$password', 256) OR temp_password = '$password')
+			password = MD5(?) AS old_pass,
+			(temp_password = SHA2(?, 256) OR temp_password = ?) AS temp_pass
+			FROM user_list WHERE username = ? AND
+			(password = MD5(?) OR password = SHA2(?, 256) OR
+			temp_password = SHA2(?, 256) OR temp_password = ?)
 			AND enable FOR UPDATE";
 
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	// The seven credential placeholders repeat the submitted password in the
+	// old-hash, temp-hash and temp-clear-text tests, with the name in between
+	try
+	{
+		$login_rows = bbs_q($db_conn, $sql, array($password, $password, $password, $username,
+			$password, $password, $password, $password));
+	}
+	catch (BbsDbError $e)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = bbs_db_error_logged("Query user list error: ", mysqli_error($db_conn));
+		$result_set["return"]["message"] = bbs_db_error_logged("Query user list error: ", $e->getMessage(), $e->sql);
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -190,8 +196,9 @@
 
 	$uid = 0;
 
-	if ($row = mysqli_fetch_array($rs))
+	if (count($login_rows) > 0)
 	{
+		$row = $login_rows[0];
 		$uid = intval($row["UID"]);
 		$username = $row["username"];
 
@@ -227,13 +234,16 @@
 				$verified = $row["verified"];
 			}
 
-			$sql = "UPDATE user_list SET password = SHA2('$password_new', 256),
-					temp_password = '', verified = $verified WHERE UID = $uid";
-			$rs_p = mysqli_query($db_conn, $sql);
-			if ($rs_p == false)
+			$sql = "UPDATE user_list SET password = SHA2(?, 256),
+					temp_password = '', verified = ? WHERE UID = ?";
+			try
+			{
+				bbs_q_exec($db_conn, $sql, array($password_new, intval($verified), $uid));
+			}
+			catch (BbsDbError $e)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = bbs_db_error_logged("Update password error: ", mysqli_error($db_conn));
+				$result_set["return"]["message"] = bbs_db_error_logged("Update password error: ", $e->getMessage(), $e->sql);
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
@@ -241,28 +251,31 @@
 		}
 		else if ($row["old_pass"])
 		{
-			$sql = "UPDATE user_list SET password = SHA2('$password', 256) WHERE UID = $uid";
-			$rs_p = mysqli_query($db_conn, $sql);
-			if ($rs_p == false)
+			$sql = "UPDATE user_list SET password = SHA2(?, 256) WHERE UID = ?";
+			try
+			{
+				bbs_q_exec($db_conn, $sql, array($password, $uid));
+			}
+			catch (BbsDbError $e)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = bbs_db_error_logged("Upgrade password error: ", mysqli_error($db_conn));
+				$result_set["return"]["message"] = bbs_db_error_logged("Upgrade password error: ", $e->getMessage(), $e->sql);
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
 			}
 		}
 
-		mysqli_free_result($rs);
-
 		// Add user login log
-		$sql = "INSERT INTO user_login_log(uid, login_dt, login_ip) VALUES($uid, NOW(), '" .
-				client_addr() . "')";
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
+		$sql = "INSERT INTO user_login_log(uid, login_dt, login_ip) VALUES(?, NOW(), ?)";
+		try
+		{
+			bbs_q_exec($db_conn, $sql, array($uid, client_addr()));
+		}
+		catch (BbsDbError $e)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = bbs_db_error_logged("Write log error: ", mysqli_error($db_conn));
+			$result_set["return"]["message"] = bbs_db_error_logged("Write log error: ", $e->getMessage(), $e->sql);
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -303,13 +316,16 @@
 	{
 		// Log login failure
 		$sql = "INSERT INTO user_err_login_log(username, password, login_dt, login_ip)
-				VALUES('$username', '$password', NOW(), '" . client_addr() . "')";
+				VALUES(?, ?, NOW(), ?)";
 
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
+		try
+		{
+			bbs_q_exec($db_conn, $sql, array($username, $password, client_addr()));
+		}
+		catch (BbsDbError $e)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = bbs_db_error_logged("Write log error: ", mysqli_error($db_conn));
+			$result_set["return"]["message"] = bbs_db_error_logged("Write log error: ", $e->getMessage(), $e->sql);
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
