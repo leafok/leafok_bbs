@@ -310,9 +310,12 @@
 
 		echo ("Purge UID in list ($uid_list_str)<br />\n");
 
+		// A table can name several of its own account columns: friend_list holds the
+		// relation twice over, once for each side of it
 		$user_db = array(
 			"article_favorite" => "UID",
 			"bbs_msg" => "toUID",
+			"friend_list" => array("UID", "fUID"),
 			"section_favorite" => "UID",
 			"user_pubinfo" => "UID",
 			"user_list" => "UID",
@@ -323,17 +326,24 @@
 			"user_score_log" => "UID",
 			"user_modify_email_verify" => "UID",
 			"view_article_log" => "UID",
+			// Nothing else removes these, so an account that leaves took its own history
+			// with it and left the log rows behind for good
+			"user_life_log" => "UID",
+			"send_pass_log" => "UID",
 		);
 
-		foreach($user_db as $table => $column)
+		foreach($user_db as $table => $columns)
 		{
-			$sql = "DELETE FROM $table WHERE $column IN ($uid_list_str)";
-
-			$rs = mysqli_query($db_conn, $sql);
-			if ($rs == false)
+			foreach ((array) $columns as $column)
 			{
-				echo (bbs_db_error_logged("Delete $table error: ", mysqli_error($db_conn)));
-				exit();
+				$sql = "DELETE FROM $table WHERE $column IN ($uid_list_str)";
+
+				$rs = mysqli_query($db_conn, $sql);
+				if ($rs == false)
+				{
+					echo (bbs_db_error_logged("Delete $table.$column error: ", mysqli_error($db_conn)));
+					exit();
+				}
 			}
 		}
 	}
