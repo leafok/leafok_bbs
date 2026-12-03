@@ -73,13 +73,17 @@ if (!defined("_BBS_THEME_INIT_"))
 			return null; // View not exist
 		}
 
-		$file = "../bbs/themes/" . $theme_name . "/" . $BBS_theme_set[$theme_name][$view_name];
+		$name = $BBS_theme_set[$theme_name][$view_name];
+		$file = __DIR__ . "/themes/" . $theme_name . "/" . $name;
 
 		if (!file_exists($file))
 		{
-			return $BBS_theme_set[$theme_name][$view_name]; // fallback file without theme
+			return $name; // fallback file without theme
 		}
 
-		return $file;
+		// A view is included, so it needs the absolute form: a relative one is
+		// resolved against the working directory, not this file. Assets only go
+		// into href/src, where the path is read relative to the request.
+		return (strncmp($view_name, "view/", 5) == 0 ? $file : "../bbs/themes/" . $theme_name . "/" . $name);
 	}
 }

@@ -1,7 +1,7 @@
 <?php
-require_once "../lib/db_query.inc.php";
-require_once "../lib/common.inc.php";
-require_once "../bbs/user_priv.inc.php";
+require_once __DIR__ . "/../lib/db_query.inc.php";
+require_once __DIR__ . "/../lib/common.inc.php";
+require_once __DIR__ . "/user_priv.inc.php";
 
 function load_user_info($uid, $db_conn)
 {

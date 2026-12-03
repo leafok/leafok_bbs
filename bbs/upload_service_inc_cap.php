@@ -1,9 +1,9 @@
 <?php
-	require_once "../lib/db_query.inc.php";
-	require_once "../lib/db_open.inc.php";
-	require_once "../lib/score_change.inc.php";
-	require_once "./session_init.inc.php";
-	require_once "../lib/origin.inc.php";
+	require_once __DIR__ . "/../lib/db_query.inc.php";
+	require_once __DIR__ . "/../lib/db_open.inc.php";
+	require_once __DIR__ . "/../lib/score_change.inc.php";
+	require_once __DIR__ . "/session_init.inc.php";
+	require_once __DIR__ . "/../lib/origin.inc.php";
 	bbs_guard_write_origin();
 
 	force_login();

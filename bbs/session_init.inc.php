@@ -1,9 +1,9 @@
 <?php
-require_once "../lib/db_query.inc.php";
-require_once "../lib/db_open.inc.php";
-require_once "../lib/common.inc.php";
-require_once "../lib/client_addr.inc.php";
-require_once "../bbs/user_login.inc.php";
+require_once __DIR__ . "/../lib/db_query.inc.php";
+require_once __DIR__ . "/../lib/db_open.inc.php";
+require_once __DIR__ . "/../lib/common.inc.php";
+require_once __DIR__ . "/../lib/client_addr.inc.php";
+require_once __DIR__ . "/user_login.inc.php";
 
 if (!defined("_BBS_SESSION_INIT_"))
 {

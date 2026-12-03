@@ -1,10 +1,10 @@
 <?php
-	require_once "../lib/db_query.inc.php";
-	require_once "../lib/db_open.inc.php";
-	require_once "./section_list.inc.php";
-	require_once "./session_init.inc.php";
-	require_once "./user_section_favor.inc.php";
-	require_once "./theme.inc.php";
+	require_once __DIR__ . "/../lib/db_query.inc.php";
+	require_once __DIR__ . "/../lib/db_open.inc.php";
+	require_once __DIR__ . "/section_list.inc.php";
+	require_once __DIR__ . "/session_init.inc.php";
+	require_once __DIR__ . "/user_section_favor.inc.php";
+	require_once __DIR__ . "/theme.inc.php";
 
 	force_login();
 

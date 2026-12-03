@@ -1,13 +1,13 @@
 <?php
-	require_once "../lib/db_query.inc.php";
-	require_once "../lib/db_open.inc.php";
-	require_once "../lib/common.inc.php";
-	require_once "../lib/lml.inc.php";
-	require_once "../lib/str_process.inc.php";
-	require_once "./session_init.inc.php";
-	require_once "./message.inc.php";
-	require_once "./section_menu_gen.inc.php";
-	require_once "./theme.inc.php";
+	require_once __DIR__ . "/../lib/db_query.inc.php";
+	require_once __DIR__ . "/../lib/db_open.inc.php";
+	require_once __DIR__ . "/../lib/common.inc.php";
+	require_once __DIR__ . "/../lib/lml.inc.php";
+	require_once __DIR__ . "/../lib/str_process.inc.php";
+	require_once __DIR__ . "/session_init.inc.php";
+	require_once __DIR__ . "/message.inc.php";
+	require_once __DIR__ . "/section_menu_gen.inc.php";
+	require_once __DIR__ . "/theme.inc.php";
 
 	$result_set = array(
 		"return" => array(

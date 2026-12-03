@@ -8,8 +8,8 @@
 
 	chdir(dirname($_SERVER["argv"][0]));
 
-	require_once "../lib/db_open.inc.php";
-	require_once "../lib/common.inc.php";
+	require_once __DIR__ . "/../lib/db_open.inc.php";
+	require_once __DIR__ . "/../lib/common.inc.php";
 
 	$sid = intval($_SERVER["argv"][1]);
 

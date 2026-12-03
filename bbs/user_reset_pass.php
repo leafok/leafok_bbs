@@ -1,6 +1,6 @@
 <?php
-	require_once "./session_init.inc.php";
-	require_once "./theme.inc.php";
+	require_once __DIR__ . "/session_init.inc.php";
+	require_once __DIR__ . "/theme.inc.php";
 
 	$result_set = array(
 		"return" => array(

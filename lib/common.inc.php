@@ -10,7 +10,7 @@
 	$BBS_timezone				=	'Asia/Shanghai';
 
 	// Override by user config
-	include "../conf/site.conf.php";
+	include __DIR__ . "/../conf/site.conf.php";
 
 	$BBS_max_user_per_email		=	3;
 

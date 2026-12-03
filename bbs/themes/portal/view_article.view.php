@@ -5,9 +5,9 @@
 		exit();
 	}
 
-	require_once "../lib/lml.inc.php";
-	require_once "../lib/str_process.inc.php";
-	require_once "./user_level.inc.php";
+	require_once __DIR__ . "/../../../lib/lml.inc.php";
+	require_once __DIR__ . "/../../../lib/str_process.inc.php";
+	require_once __DIR__ . "/../../user_level.inc.php";
 
 	$article = $result_set["data"]["articles"][0];
 
@@ -58,7 +58,7 @@
 	<center>
 	HTML;
 
-	include "../www/head.inc.php";
+	include __DIR__ . "/../../../www/head.inc.php";
 
 	$title_f = split_line(htmlspecialchars($result_set["data"]["title"], ENT_HTML401, 'UTF-8'), "", 70, 2, "<br />");
 	$transship_info = ($article["transship"] ? "转载" : "原创");
@@ -183,7 +183,7 @@
 	</table>
 	HTML;
 
-	include "../www/foot.inc.php";
+	include __DIR__ . "/../../../www/foot.inc.php";
 
 	echo <<<HTML
 	</center>

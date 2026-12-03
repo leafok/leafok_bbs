@@ -1,5 +1,5 @@
 <?php
-require_once "../lib/db_query.inc.php";
+require_once __DIR__ . "/../lib/db_query.inc.php";
 if (!isset($_BBS_PRIV_CLASS_INIT_))
 {
 	$_BBS_PRIV_CLASS_INIT_ = 1;

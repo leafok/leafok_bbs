@@ -1,13 +1,13 @@
 <?php
-	require_once "../lib/db_query.inc.php";
-	require_once "../lib/str_process.inc.php";
-	require_once "../lib/db_open.inc.php";
-	require_once "../lib/lml.inc.php";
-	require_once "../lib/str_process.inc.php";
-	require_once "./article_op.inc.php";
-	require_once "./check_sub.inc.php";
-	require_once "./session_init.inc.php";
-	require_once "../lib/origin.inc.php";
+	require_once __DIR__ . "/../lib/db_query.inc.php";
+	require_once __DIR__ . "/../lib/str_process.inc.php";
+	require_once __DIR__ . "/../lib/db_open.inc.php";
+	require_once __DIR__ . "/../lib/lml.inc.php";
+	require_once __DIR__ . "/../lib/str_process.inc.php";
+	require_once __DIR__ . "/article_op.inc.php";
+	require_once __DIR__ . "/check_sub.inc.php";
+	require_once __DIR__ . "/session_init.inc.php";
+	require_once __DIR__ . "/../lib/origin.inc.php";
 	bbs_guard_write_origin();
 
 	$data = json_decode(file_get_contents("php://input"), true);

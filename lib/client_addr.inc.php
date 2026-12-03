@@ -1,5 +1,5 @@
 <?php
-	require_once "../lib/ip_mask.inc.php";
+	require_once __DIR__ . "/ip_mask.inc.php";
 
 	function client_addr(int $mask_level = 0) : string
 	{

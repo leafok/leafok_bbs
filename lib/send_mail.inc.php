@@ -1,10 +1,10 @@
 <?php
 // Require Composer's autoloader
-require_once "../vendor/autoload.php";
+require_once __DIR__ . "/../vendor/autoload.php";
 
-require_once "../conf/smtp.conf.php";
-require_once "../lib/common.inc.php";
-require_once "../lib/db_query.inc.php";
+require_once __DIR__ . "/../conf/smtp.conf.php";
+require_once __DIR__ . "/common.inc.php";
+require_once __DIR__ . "/db_query.inc.php";
 
 function send_mail_do($db_conn)
 {

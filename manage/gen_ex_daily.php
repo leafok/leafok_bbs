@@ -8,8 +8,8 @@
 
 	chdir(dirname($_SERVER["argv"][0]));
 
-	require_once "../lib/db_open.inc.php";
-	require_once "../lib/common.inc.php";
+	require_once __DIR__ . "/../lib/db_open.inc.php";
+	require_once __DIR__ . "/../lib/common.inc.php";
 
 	$sql = "SELECT section_config.SID, section_config.title AS s_title FROM section_config
 			INNER JOIN section_class ON section_config.CID = section_class.CID

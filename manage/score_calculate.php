@@ -4,13 +4,13 @@
 		chdir(dirname($_SERVER["argv"][0]));
 	}
 
-	require_once "../lib/db_query.inc.php";
-	require_once "../lib/common.inc.php";
-	require_once "../lib/db_open.inc.php";
+	require_once __DIR__ . "/../lib/db_query.inc.php";
+	require_once __DIR__ . "/../lib/common.inc.php";
+	require_once __DIR__ . "/../lib/db_open.inc.php";
 
 	if (PHP_SAPI != "cli")
 	{
-		require_once "../bbs/session_init.inc.php";
+		require_once __DIR__ . "/../bbs/session_init.inc.php";
 
 		force_login();
 

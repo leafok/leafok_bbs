@@ -1,9 +1,9 @@
 <?php
-	require_once "../lib/db_query.inc.php";
-	require_once "../lib/db_open.inc.php";
-	require_once "../conf/solr.conf.php";
-	require_once "./session_init.inc.php";
-	require_once "./theme.inc.php";
+	require_once __DIR__ . "/../lib/db_query.inc.php";
+	require_once __DIR__ . "/../lib/db_open.inc.php";
+	require_once __DIR__ . "/../conf/solr.conf.php";
+	require_once __DIR__ . "/session_init.inc.php";
+	require_once __DIR__ . "/theme.inc.php";
 
 	force_login();
 

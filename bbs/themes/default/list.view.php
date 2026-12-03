@@ -5,8 +5,8 @@
 		exit();
 	}
 
-	require_once "../lib/lml.inc.php";
-	require_once "../lib/str_process.inc.php";
+	require_once __DIR__ . "/../../../lib/lml.inc.php";
+	require_once __DIR__ . "/../../../lib/str_process.inc.php";
 
 	function pic_file(string $status) : string
 	{
@@ -432,7 +432,7 @@
 	</center>
 	HTML;
 
-	include "./foot.inc.php";
+	include __DIR__ . "/../../foot.inc.php";
 
 	echo <<<HTML
 	</body>

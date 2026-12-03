@@ -1,6 +1,6 @@
 <?php
-	require_once "../lib/db_query.inc.php";
-	require_once "../bbs/section_list.inc.php";
+	require_once __DIR__ . "/../lib/db_query.inc.php";
+	require_once __DIR__ . "/section_list.inc.php";
 
 	function section_list_dst(mysqli $db_conn, int $sid_exclude = 0) : string
 	{

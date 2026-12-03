@@ -14,8 +14,8 @@
 	}
 	else
 	{
-		require_once "../lib/origin.inc.php";
-		require_once "../bbs/session_init.inc.php";
+		require_once __DIR__ . "/../lib/origin.inc.php";
+		require_once __DIR__ . "/../bbs/session_init.inc.php";
 
 		force_login();
 
@@ -38,8 +38,8 @@
 		$sid = intval($_POST["sid"]);
 	}
 
-	require_once "../lib/db_open.inc.php";
-	require_once "../lib/common.inc.php";
+	require_once __DIR__ . "/../lib/db_open.inc.php";
+	require_once __DIR__ . "/../lib/common.inc.php";
 
 	set_time_limit(3600);
 

@@ -1,7 +1,7 @@
 <?php
-	require_once "../lib/cache_ver.inc.php";
-	require_once "../bbs/user_section_favor.inc.php";
-	require_once "../bbs/section_list.inc.php";
+	require_once __DIR__ . "/../lib/cache_ver.inc.php";
+	require_once __DIR__ . "/user_section_favor.inc.php";
+	require_once __DIR__ . "/section_list.inc.php";
 
 	function section_list_gen(mysqli $db_conn) : string
 	{

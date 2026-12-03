@@ -1,5 +1,5 @@
 <?php
-	require_once "./theme.inc.php";
+	require_once __DIR__ . "/theme.inc.php";
 
 	$pagen = 20;
 	$total_face = 318;

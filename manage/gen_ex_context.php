@@ -1,6 +1,6 @@
 <?php
-	require_once "../lib/origin.inc.php";
-	require_once "../bbs/session_init.inc.php";
+	require_once __DIR__ . "/../lib/origin.inc.php";
+	require_once __DIR__ . "/../bbs/session_init.inc.php";
 
 	force_login();
 

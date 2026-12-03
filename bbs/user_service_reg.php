@@ -1,14 +1,14 @@
 <?php
-	require_once "../lib/common.inc.php";
-	require_once "../lib/str_process.inc.php";
-	require_once "../lib/vn_gif.inc.php";
-	require_once "../lib/passwd.inc.php";
-	require_once "../lib/db_open.inc.php";
-	require_once "../lib/db_query.inc.php";
-	require_once "../lib/send_mail.inc.php";
-	require_once "./session_init.inc.php";
-	require_once "./user_reg_check.inc.php";
-	require_once "../lib/origin.inc.php";
+	require_once __DIR__ . "/../lib/common.inc.php";
+	require_once __DIR__ . "/../lib/str_process.inc.php";
+	require_once __DIR__ . "/../lib/vn_gif.inc.php";
+	require_once __DIR__ . "/../lib/passwd.inc.php";
+	require_once __DIR__ . "/../lib/db_open.inc.php";
+	require_once __DIR__ . "/../lib/db_query.inc.php";
+	require_once __DIR__ . "/../lib/send_mail.inc.php";
+	require_once __DIR__ . "/session_init.inc.php";
+	require_once __DIR__ . "/user_reg_check.inc.php";
+	require_once __DIR__ . "/../lib/origin.inc.php";
 	bbs_guard_write_origin();
 
 	$data = json_decode(file_get_contents("php://input"), true);

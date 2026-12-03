@@ -1,6 +1,6 @@
 <?php
-	require_once "./bootstrap.inc.php";
-	require_once "./user_section_favor.inc.php";
+	require_once __DIR__ . "/bootstrap.inc.php";
+	require_once __DIR__ . "/user_section_favor.inc.php";
 
 	$result_set = bbs_result_set();
 

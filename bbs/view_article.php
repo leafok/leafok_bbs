@@ -1,11 +1,11 @@
 <?php
-	require_once "../lib/db_query.inc.php";
-	require_once "../lib/db_open.inc.php";
-	require_once "../lib/ip_mask.inc.php";
-	require_once "../bbs/session_init.inc.php";
-	require_once "../bbs/user_photo_path.inc.php";
-	require_once "../bbs/section_list_dst.inc.php";
-	require_once "../bbs/theme.inc.php";
+	require_once __DIR__ . "/../lib/db_query.inc.php";
+	require_once __DIR__ . "/../lib/db_open.inc.php";
+	require_once __DIR__ . "/../lib/ip_mask.inc.php";
+	require_once __DIR__ . "/session_init.inc.php";
+	require_once __DIR__ . "/user_photo_path.inc.php";
+	require_once __DIR__ . "/section_list_dst.inc.php";
+	require_once __DIR__ . "/theme.inc.php";
 
 	$result_set = array(
 		"return" => array(

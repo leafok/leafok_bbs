@@ -10,7 +10,7 @@
 			// The pages load this file with cwd = bbs/ (it includes ../conf/);
 			// include at closure scope so the defaults stay test-local.
 			chdir(BBS_DIR);
-			include "../lib/common.inc.php";
+			include __DIR__ . "/../../lib/common.inc.php";
 
 			assert_true(isset($BBS_name) && is_string($BBS_name) && $BBS_name !== "", "BBS_name must be a non-empty string");
 			assert_true(isset($BBS_host_name) && is_string($BBS_host_name), "BBS_host_name must be a string");

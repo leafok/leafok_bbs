@@ -6,8 +6,8 @@
 		exit();
 	}
 
-	require_once "../lib/db_open.inc.php";
-	require_once "../lib/common.inc.php";
+	require_once __DIR__ . "/../lib/db_open.inc.php";
+	require_once __DIR__ . "/../lib/common.inc.php";
 
 	$sql = "SELECT section_config.SID, section_config.CID, section_config.sname,
 			section_config.title AS s_title, section_class.title AS c_title FROM section_config

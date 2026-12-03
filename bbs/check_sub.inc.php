@@ -1,5 +1,5 @@
 <?php
-require_once "../lib/db_query.inc.php";
+require_once __DIR__ . "/../lib/db_query.inc.php";
 function check_badwords(string $str_check, string $bw_replace = "", ?int & $bw_count = null) : string | null
 {
 	$badwords_dict = "../conf/badwords.conf";

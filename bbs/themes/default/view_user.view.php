@@ -5,10 +5,10 @@
 		exit();
 	}
 
-	require_once "../lib/common.inc.php";
-	require_once "../lib/lml.inc.php";
-	require_once "../lib/str_process.inc.php";
-	require_once "../lib/astro.inc.php";
+	require_once __DIR__ . "/../../../lib/common.inc.php";
+	require_once __DIR__ . "/../../../lib/lml.inc.php";
+	require_once __DIR__ . "/../../../lib/str_process.inc.php";
+	require_once __DIR__ . "/../../../lib/astro.inc.php";
 ?>
 <html>
 <head>

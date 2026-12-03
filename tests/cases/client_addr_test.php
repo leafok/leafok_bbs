@@ -8,7 +8,7 @@
 	// client_addr.inc.php includes "../lib/ip_mask.inc.php" relative to the
 	// working directory, so load it the way the pages do (cwd = bbs/).
 	chdir(BBS_DIR);
-	require_once "../lib/client_addr.inc.php";
+	require_once __DIR__ . "/../../lib/client_addr.inc.php";
 
 	return array(
 		"client_addr masks the requesting address" => function () {

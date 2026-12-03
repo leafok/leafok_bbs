@@ -8,8 +8,8 @@
 
 	chdir(dirname($_SERVER["argv"][0]));
 
-	require_once "../lib/db_open.inc.php";
-	require_once "../lib/common.inc.php";
+	require_once __DIR__ . "/../lib/db_open.inc.php";
+	require_once __DIR__ . "/../lib/common.inc.php";
 
 	$export_dir = "../export_xml";
 	$export_state_file = $export_dir . "/export_state.json";

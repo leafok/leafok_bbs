@@ -1,7 +1,7 @@
 <?php
-	require_once "./bootstrap.inc.php";
-	require_once "../lib/str_process.inc.php";
-	require_once "./check_sub.inc.php";
+	require_once __DIR__ . "/bootstrap.inc.php";
+	require_once __DIR__ . "/../lib/str_process.inc.php";
+	require_once __DIR__ . "/check_sub.inc.php";
 
 	$result_set = bbs_result_set();
 

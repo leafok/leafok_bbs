@@ -1,7 +1,7 @@
 <?php
-	require_once "../lib/db_query.inc.php";
-	require_once "../lib/db_open.inc.php";
-	require_once "./session_init.inc.php";
+	require_once __DIR__ . "/../lib/db_query.inc.php";
+	require_once __DIR__ . "/../lib/db_open.inc.php";
+	require_once __DIR__ . "/session_init.inc.php";
 
 	// +1 exp for every 5 minutes online since last logout
 	// but at most 1 hour worth of exp can be gained in Web session

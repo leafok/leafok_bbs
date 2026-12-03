@@ -1,5 +1,5 @@
 <?php
-	require_once "./session_init.inc.php";
+	require_once __DIR__ . "/session_init.inc.php";
 
 	force_login();
 
@@ -18,7 +18,7 @@
 	{
 		ob_start();
 
-		include "./stat_gen.inc.php";
+		include __DIR__ . "/stat_gen.inc.php";
 
 		$buffer = ob_get_clean();
 

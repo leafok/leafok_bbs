@@ -256,7 +256,7 @@ window.addEventListener("load", () => {
 </table>
 </center>
 <?php
-	include "./foot.inc.php";
+	include __DIR__ . "/../../foot.inc.php";
 ?>
 </body>
 </html>
