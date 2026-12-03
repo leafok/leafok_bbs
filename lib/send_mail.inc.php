@@ -63,15 +63,18 @@ function send_mail_do($db_conn)
 
 		$result = $Mail->send($recipients, $headers, $body);
 
-		$sql = "UPDATE email SET send_dt = NOW(), complete = 1, error = " .
-			(PEAR::isError($result) ? "1" : "0") . ", error_msg = '" .
-			mysqli_real_escape_string($db_conn, (PEAR::isError($result) ? $result->getMessage() : "")) .
-			"' WHERE id = " . $row["id"];
+		$mail_error = (PEAR::isError($result) ? 1 : 0);
+		$mail_error_msg = (PEAR::isError($result) ? $result->getMessage() : "");
 
-		$rs_mail = mysqli_query($db_conn, $sql);
-		if ($rs_mail == false)
+		try
 		{
-			bbs_db_error_logged("Update database failed: ", mysqli_error($db_conn));
+			bbs_q_exec($db_conn, "UPDATE email SET send_dt = NOW(), complete = 1, error = ?,
+					error_msg = ? WHERE id = ?",
+				array($mail_error, $mail_error_msg, (int) $row["id"]));
+		}
+		catch (BbsDbError $e)
+		{
+			bbs_db_error_logged("Update database failed: ", $e->getMessage(), $e->sql);
 			return -3;
 		}
 
@@ -105,18 +108,16 @@ function send_mail($from, $fromname, $to, $toname, $subject, $body, $db_conn)
 
 	$body .= ($no_reply ? "\n（本邮件来自一个无人值守的信箱，请不要回复本邮件。）\n" : "");
 
-	$sql = "INSERT INTO email(fromemail, fromname, toemail, toname, subject, body, set_dt) VALUES('" .
-			mysqli_real_escape_string($db_conn, $from) . "', '" .
-			mysqli_real_escape_string($db_conn, $fromname) . "', '" .
-			mysqli_real_escape_string($db_conn, $to) . "', '" .
-			mysqli_real_escape_string($db_conn, $toname) . "', '" .
-			mysqli_real_escape_string($db_conn, $subject) . "', '" .
-			mysqli_real_escape_string($db_conn, $body) . "', NOW())";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	try
 	{
-		//echo "Add mail failed: " . mysqli_error($db_conn);
+		bbs_q_exec($db_conn, "INSERT INTO email(fromemail, fromname, toemail, toname, subject, body, set_dt)
+				VALUES(?, ?, ?, ?, ?, ?, NOW())",
+			array($from, $fromname, $to, $toname, $subject, $body));
+	}
+	catch (BbsDbError $e)
+	{
+		bbs_db_error_logged("Add mail failed: ", $e->getMessage(), $e->sql);
+
 		return false;
 	}
 

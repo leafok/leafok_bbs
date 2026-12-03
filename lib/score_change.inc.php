@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . "/db_query.inc.php";
+
 function score_change(int $uid, int $score_change, string $reason, mysqli $db_conn) : int
 {
 	$score_change = intval($score_change);
@@ -47,13 +49,15 @@ function score_change(int $uid, int $score_change, string $reason, mysqli $db_co
 		}
 	}
 
-	$sql = "INSERT INTO user_score_log(UID, score_change, reason, dt)
-			VALUES($uid, $score_change, '" .
-			mysqli_real_escape_string($db_conn, $reason) . "', NOW())";
-
-	$ret = mysqli_query($db_conn, $sql);
-	if ($ret == false)
+	try
 	{
+		bbs_q_exec($db_conn, "INSERT INTO user_score_log(UID, score_change, reason, dt)
+				VALUES(?, ?, ?, NOW())", array($uid, $score_change, $reason));
+	}
+	catch (BbsDbError $e)
+	{
+		bbs_db_error_logged("Add score log error: ", $e->getMessage(), $e->sql);
+
 		return -4; // Add log error
 	}
 

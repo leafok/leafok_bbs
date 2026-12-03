@@ -185,32 +185,33 @@
 		$length = str_length($content, true);
 
 		// Post announcement
-		$title = mysqli_real_escape_string($db_conn, $title);
-		$content = mysqli_real_escape_string($db_conn, $content);
-
-		$sql = "INSERT INTO bbs_content(AID, content) VALUES(0, '$content')";
-
-		$ret = mysqli_query($db_conn, $sql);
-		if ($ret == false)
+		try
+		{
+			bbs_q_exec($db_conn, "INSERT INTO bbs_content(AID, content) VALUES(0, ?)",
+				array($content));
+		}
+		catch (BbsDbError $e)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = bbs_db_error_logged("Add content error: ", mysqli_error($db_conn));
+			$result_set["return"]["message"] = bbs_db_error_logged("Add content error: ", $e->getMessage(), $e->sql);
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
 		}
 		$cid = mysqli_insert_id($db_conn);
 
-		$sql = "INSERT INTO bbs(SID, TID, UID, username, nickname, title, CID, sub_dt,
-				sub_ip, last_reply_dt, icon, length, excerption)
-				VALUES($BBS_notice_sid, 0, $BBS_sys_uid, '$sys_user', '$sys_nick', '$title',
-				$cid, NOW(), '127.0.0.1', NOW(), 11, $length, 0)";
-
-		$ret = mysqli_query($db_conn, $sql);
-		if ($ret == false)
+		try
+		{
+			bbs_q_exec($db_conn, "INSERT INTO bbs(SID, TID, UID, username, nickname, title, CID,
+					sub_dt, sub_ip, last_reply_dt, icon, length, excerption)
+					VALUES(?, 0, ?, ?, ?, ?, ?, NOW(), '127.0.0.1', NOW(), 11, ?, 0)",
+				array(intval($BBS_notice_sid), intval($BBS_sys_uid), $sys_user, $sys_nick, $title,
+					intval($cid), intval($length)));
+		}
+		catch (BbsDbError $e)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = bbs_db_error_logged("Add article error: ", mysqli_error($db_conn));
+			$result_set["return"]["message"] = bbs_db_error_logged("Add article error: ", $e->getMessage(), $e->sql);
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -236,16 +237,16 @@
 			$sys_user . "[/user][/align]";
 
 		// Send message
-		$msg_content = mysqli_real_escape_string($db_conn, $msg_content);
-
-		$sql = "INSERT INTO bbs_msg(fromUID, toUID, content, send_dt, send_ip)
-				VALUES($BBS_sys_uid, " . $row["UID"] . ", '$msg_content', NOW(), '127.0.0.1')";
-
-		$ret = mysqli_query($db_conn, $sql);
-		if ($ret == false)
+		try
+		{
+			bbs_q_exec($db_conn, "INSERT INTO bbs_msg(fromUID, toUID, content, send_dt, send_ip)
+					VALUES(?, ?, ?, NOW(), '127.0.0.1')",
+				array(intval($BBS_sys_uid), intval($row["UID"]), $msg_content));
+		}
+		catch (BbsDbError $e)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = bbs_db_error_logged("Insert msg error: ", mysqli_error($db_conn));
+			$result_set["return"]["message"] = bbs_db_error_logged("Insert msg error: ", $e->getMessage(), $e->sql);
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));

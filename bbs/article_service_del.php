@@ -145,16 +145,16 @@
 			"[align right]执行人：[user " .	$_SESSION["BBS_uid"] . "]" .
 			$_SESSION["BBS_username"] . "[/user][/align]";
 
-		$sql = "INSERT INTO bbs_msg(fromUID, toUID, content, send_dt, send_ip)
-				VALUES($BBS_sys_uid, $uid, '" .
-				mysqli_real_escape_string($db_conn, $msg_content) .
-				"', NOW(), '" . client_addr() . "')";
-
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
+		try
+		{
+			bbs_q_exec($db_conn, "INSERT INTO bbs_msg(fromUID, toUID, content, send_dt, send_ip)
+					VALUES(?, ?, ?, NOW(), ?)",
+				array(intval($BBS_sys_uid), intval($uid), $msg_content, client_addr()));
+		}
+		catch (BbsDbError $e)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = bbs_db_error_logged("Add message error: ", mysqli_error($db_conn));
+			$result_set["return"]["message"] = bbs_db_error_logged("Add message error: ", $e->getMessage(), $e->sql);
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));

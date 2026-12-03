@@ -56,12 +56,14 @@
 	}
 	mysqli_free_result($rs);
 
-	$sql = "UPDATE user_pubinfo SET email = '" . mysqli_real_escape_string($db_conn, $email) . "' WHERE UID = " . $_SESSION["BBS_uid"];
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	try
 	{
-		echo (bbs_db_error_logged("Update email error: ", mysqli_error($db_conn)));
+		bbs_q_exec($db_conn, "UPDATE user_pubinfo SET email = ? WHERE UID = ?",
+			array($email, intval($_SESSION["BBS_uid"])));
+	}
+	catch (BbsDbError $e)
+	{
+		echo (bbs_db_error_logged("Update email error: ", $e->getMessage(), $e->sql));
 		mysqli_close($db_conn);
 		exit();
 	}
