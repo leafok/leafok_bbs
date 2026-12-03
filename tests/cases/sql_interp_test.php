@@ -22,6 +22,29 @@
 	// replaced in the text at the call site rather than bound
 	const SI_SPLICE = '/bbs_q[a-z_]*\([^;]*(str_replace|substr_replace|preg_replace)\(/s';
 
+	// Escape and concatenate is the shape the two conversions left behind. It is not
+	// injectable, but it is the shape a new site would have to be reviewed for, so the
+	// count and the file set are pinned rather than left to a code review memory
+	const SI_ESCAPE = '/real_escape_string\s*\(/';
+
+	function si_escape_map() : array
+	{
+		$map = array();
+
+		foreach (si_files() as $file)
+		{
+			$seen = (int) preg_match_all(SI_ESCAPE, (string) file_get_contents($file));
+			if ($seen > 0)
+			{
+				$map[substr($file, strlen(BBS_ROOT) + 1)] = $seen;
+			}
+		}
+
+		ksort($map);
+
+		return $map;
+	}
+
 	function si_files() : array
 	{
 		static $files = null;
@@ -136,5 +159,19 @@
 			}
 
 			assert_true($calls >= 80, "the bound helpers are still in use at every converted site: counted " . $calls);
+		},
+		// search_article v1 is maintenance only and gen_ex_list builds the static tree, so
+		// these nine stay as they are. What has to be impossible is a tenth somewhere else.
+		"escape and concatenate is confined to the two files it was left in" => function () {
+			$shape = '$like = "%" . mysqli_real_escape_string($db_conn, $title) . "%";';
+			$bound_shape = '$rows = bbs_q($db, $sql, array($title));';
+
+			assert_same(1, (int) preg_match_all(SI_ESCAPE, $shape, $unused), "an escaped site is counted");
+			assert_same(1, (int) preg_match_all(SI_ESCAPE, '$s = $db_conn->real_escape_string($t);', $unused),
+				"in either spelling");
+			assert_same(0, (int) preg_match_all(SI_ESCAPE, $bound_shape, $unused), "a bound call is not");
+
+			assert_same(array("bbs/search_article.php" => 6, "manage/gen_ex_list.php" => 3), si_escape_map(),
+				"the sites that build a value into a statement after escaping it");
 		},
 	);

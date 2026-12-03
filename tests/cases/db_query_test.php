@@ -217,4 +217,76 @@
 			assert_contains("bbs: Query section error:", $logged, "the log line names the step");
 			assert_contains("doesn", $logged, "and keeps the driver text for the operator");
 		},
+		// Opening the connection is the one place that used to answer the client with what
+		// the server said. The text names the account it was tried on, so the invariant is
+		// that nothing is printed at all, in every failure shape.
+		"a connection that fails says nothing to the client and everything to the log" => function () {
+			$text = (string) file_get_contents(BBS_ROOT . "/lib/db_open.inc.php");
+
+			// The file connects as it is included, so the copy under test keeps the
+			// function and drops that block
+			$cut = strpos($text, 'if (!isset($db_conn))');
+			assert_true($cut !== false, "the copy is cut where the connect-on-include block begins");
+
+			$copy = str_replace('__DIR__ . "/db_query.inc.php"', var_export(BBS_ROOT . "/lib/db_query.inc.php", true), $text);
+			$copy = str_replace('__DIR__ . "/../conf/db_conn.conf.php"', var_export(BBS_ROOT . "/conf/db_conn.conf.php", true), $copy);
+
+			$probe = tempnam(sys_get_temp_dir(), "db_open_probe_");
+			$log = tempnam(sys_get_temp_dir(), "db_open_log_");
+			assert_true($probe !== false && file_put_contents($probe, $copy) !== false, "the copy was written");
+
+			$cases = array(
+				"absent user" => 'global $DB_username; $DB_username = "bbs_no_such_user_zz";',
+				"absent database" => 'global $DB_database; $DB_database = "zz_no_such_db_zz";',
+				// a zone the server refuses, which is the branch that used to echo
+				"unknown time zone" => 'global $DB_session_timezone; $DB_session_timezone = "zz/not_a_zone";',
+			);
+
+			foreach ($cases as $name => $override)
+			{
+				// A fresh process per case: the globals are read inside the function and
+				// one failed connection must not carry into the next shape
+				$code = 'require ' . var_export($probe, true) . '; ' . $override .
+					' ini_set("error_log", ' . var_export($log, true) . '); $c = db_open();';
+
+				$out = array();
+				$status = 0;
+				exec("timeout 20 " . escapeshellarg(PHP_BINARY) . " -r " . escapeshellarg($code) . " 2>/dev/null", $out, $status);
+
+				assert_same(0, $status, $name . ": the probe ends on its own: " . $status);
+
+				// Only the byte count, never the body: what used to be printed names the
+				// account the connection was attempted with
+				assert_same(0, strlen(implode("\n", $out)), $name . ": nothing reaches the client");
+			}
+
+			$logged = (string) file_get_contents($log);
+			unlink($probe);
+			unlink($log);
+
+			assert_contains("bbs: Mysqli connection error:", $logged, "the refused connection is logged with what the server said");
+			assert_contains("bbs: Set session time zone error:", $logged, "and so is the zone the server does not know");
+			assert_not_contains("Mysqli error:", $logged, "the old wording is gone from the layer");
+		},
+		"the session time zone travels as a parameter and not as built text" => function () {
+			$db = db_query_conn();
+			$wanted = $GLOBALS["DB_session_timezone"] ?? "";
+
+			assert_true(is_string($wanted) && $wanted !== "", "the configuration names a session zone");
+			assert_same(0, strcasecmp((string) bbs_q_value($db, "SELECT @@session.time_zone AS tz"), (string) $wanted),
+				"and the connected session runs in it");
+
+			$built = '/SET time_zone = \x27" *\./';
+			$bound = '/SET time_zone = \?/';
+
+			// The shape the file carried before, so the pattern is known to be able to fail
+			$old = '$mysqli->query("SET time_zone = \'" . $DB_session_timezone . "\'");';
+			assert_same(1, preg_match($built, $old, $unused), "a value built into the quoted position is detected");
+			assert_same(0, preg_match($bound, $old, $unused), "and it is not mistaken for a placeholder");
+
+			$flat = (string) preg_replace('/\s+/', " ", (string) file_get_contents(BBS_ROOT . "/lib/db_open.inc.php"));
+
+			assert_same(0, preg_match($built, $flat, $unused), "the layer builds no value into that position");
+			assert_same(1, preg_match($bound, $flat, $unused), "the statement keeps a placeholder there");
+		},
 	);

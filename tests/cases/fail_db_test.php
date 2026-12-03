@@ -33,17 +33,34 @@
 	const DT_DIRS = array("bbs", "lib", "manage", "scripts", "www", "gen_ex", "export_xml", "stat");
 
 	// The statements that read the driver error, with the line breaks flattened so a
-	// call wrapped over three lines is still one statement
-	function dt_statements(string $text) : array
+	// call wrapped over three lines is still one statement. Both spellings count: the
+	// function form the pages use and the property form a connection object answers with,
+	// which is what the connection layer used before it was changed.
+	const DT_FUNCTION = '/[^;{}]*mysqli_error\s*\([^;{}]*;/';
+	const DT_PROPERTY = '/[^;{}]*(->(connect_error|error)\b|getMessage\s*\()[^;{}]*;/';
+
+	function dt_reads(string $text, string $pattern) : array
 	{
-		preg_match_all('/[^;{}]*mysqli_error\s*\([^;{}]*;/', preg_replace('/\s+/', " ", $text), $found);
+		// Comments are dropped before the text is flattened, for two reasons: a comment
+		// naming a logging helper would otherwise merge into the statement under it and
+		// hide a real leak, and a comment above an echo would otherwise read as one
+		$clean = preg_replace('/^[ \t]*(\/\/|#)[^\n]*$/m', "", $text);
+		$clean = preg_replace('/\/\*.*?\*\//s', "", $clean);
+
+		preg_match_all($pattern, preg_replace('/\s+/', " ", $clean), $found);
 
 		return $found[0];
 	}
 
+	function dt_statements(string $text) : array
+	{
+		return array_merge(dt_reads($text, DT_FUNCTION), dt_reads($text, DT_PROPERTY));
+	}
+
 	// Of those, the ones that put the text where a caller can see it: echoed, printed,
-	// or assigned into a message. The logging helpers take the text and answer with the
-	// fixed wording, and a branch on the error is a condition rather than a report
+	// built into a string, or assigned into the message a client reads. The logging helpers
+	// take the text and answer with the fixed wording, and a branch on the error is a
+	// condition rather than a report
 	function dt_emitters(string $text) : array
 	{
 		$kept = array();
@@ -56,7 +73,7 @@
 				continue;
 			}
 
-			if (preg_match('/(^|[\s(])(echo|print)\b|=\s*"/', $statement))
+			if (preg_match('/(^|[\s(])(echo|print)\b|=\s*"|\["message"\]\s*=/', $statement))
 			{
 				$kept[] = $statement;
 			}
@@ -151,11 +168,23 @@
 				'echo "Query article list error: " . mysqli_error($db_conn);' => 1,
 				'print mysqli_error($db_conn);' => 1,
 				'$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);' => 1,
+				// the property and exception forms, which is how the connection layer
+				// used to answer before it was changed
+				'echo ("Mysqli connection error: " . $mysqli->connect_error);' => 1,
+				'echo ("Mysqli error: " . $mysqli->error . "\\n");' => 1,
+				'$result_set["return"]["message"] = $e->getMessage();' => 1,
 				// the two forms the tree uses instead
 				'bbs_cli_db_error("Query section error: ", $db_conn);' => 0,
 				'$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn), $sql);' => 0,
+				'error_log("bbs: Set session time zone error: " . $e->getMessage());' => 0,
+				'$e = new BbsDbError($stmt->error);' => 0,
 				// a failure the script branches on rather than reporting
 				'if ($rs == false && mysqli_error($db_conn) != "")' => 0,
+				// the comment cases, which is what the stripping step is for: a note that
+				// spells out a logging call must not speak for the statement under it
+				'// the intended path is bbs_db_error_logged("Mysqli error: ", $e, $sql)' . "\n\t\t\techo mysqli_error(\$db_conn);" => 1,
+				'/* the caller keeps it in error_log($text) */' . "\n\t\t\tprint mysqli_error(\$db_conn);" => 1,
+				"// the helper keeps the driver text out of the response\n\t\t\tbbs_cli_db_error(\"Query section error: \", \$db_conn);" => 0,
 			);
 
 			foreach ($shapes as $source => $expected)
@@ -166,11 +195,13 @@
 		"no shipped script sends driver text to its output" => function () {
 			$hits = array();
 			$statements = 0;
+			$properties = 0;
 
 			foreach (dt_files() as $file)
 			{
 				$text = (string) file_get_contents($file);
-				$statements += count(dt_statements($text));
+				$statements += count(dt_reads($text, DT_FUNCTION));
+				$properties += count(dt_reads($text, DT_PROPERTY));
 
 				foreach (dt_emitters($text) as $statement)
 				{
@@ -179,8 +210,11 @@
 			}
 
 			// Guards the scan against its own scope: the tree still asks the driver for
-			// an error string hundreds of times, all of them inside a logging helper
-			assert_true($statements > 250, "the scan covers the sites that read the driver: " . $statements);
+			// an error string hundreds of times, all of them inside a logging helper, and
+			// the property form carries its own population that a function-only pattern
+			// would report as covered while never reading it
+			assert_true($statements > 250, "the scan covers the calls that read the driver: " . $statements);
+			assert_true($properties > 50, "the scan covers the object and exception forms: " . $properties);
 			assert_same(array(), $hits, implode(" | ", $hits));
 		},
 		// A batch file that calls the helper without the module reaches a fatal on the
