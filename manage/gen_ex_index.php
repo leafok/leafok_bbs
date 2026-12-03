@@ -6,6 +6,7 @@
 		exit();
 	}
 
+	require_once __DIR__ . "/../lib/db_query.inc.php";
 	require_once __DIR__ . "/../lib/db_open.inc.php";
 	require_once __DIR__ . "/../lib/common.inc.php";
 
@@ -17,7 +18,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Query section error: " . mysqli_error($db_conn));
+		bbs_cli_db_error("Query section error: ", $db_conn);
 		exit();
 	}
 ?>

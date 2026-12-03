@@ -11,6 +11,7 @@
 		chdir(dirname($_SERVER["argv"][0]));
 	}
 
+	require_once __DIR__ . "/../lib/db_query.inc.php";
 	require_once __DIR__ . "/../lib/common.inc.php";
 	require_once __DIR__ . "/../lib/db_open.inc.php";
 	require_once __DIR__ . "/../lib/send_mail.inc.php";
@@ -27,7 +28,7 @@
 	$rs = mysqli_query($db_conn, "SET autocommit=0");
 	if ($rs == false)
 	{
-		echo ("Mysqli error: " . mysqli_error($db_conn));
+		bbs_cli_db_error("Mysqli error: ", $db_conn);
 		mysqli_close($db_conn);
 		exit();
 	}
@@ -35,7 +36,7 @@
 	$rs = mysqli_query($db_conn, "BEGIN");
 	if ($rs == false)
 	{
-		echo ("Mysqli error: " . mysqli_error($db_conn));
+		bbs_cli_db_error("Mysqli error: ", $db_conn);
 		mysqli_close($db_conn);
 		exit();
 	}
@@ -53,7 +54,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Query user error: " . mysqli_error($db_conn));
+		bbs_cli_db_error("Query user error: ", $db_conn);
 		mysqli_close($db_conn);
 		exit();
 	}
@@ -97,7 +98,7 @@
 
 		if ($ret == false)
 		{
-			echo ("Add email error: " . mysqli_error($db_conn));
+			bbs_cli_db_error("Add email error: ", $db_conn);
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
 		}
@@ -108,7 +109,7 @@
 		$rs_update = mysqli_query($db_conn, $sql);
 		if ($rs_update == false)
 		{
-			echo ("Update status error: " . mysqli_error($db_conn));
+			bbs_cli_db_error("Update status error: ", $db_conn);
 			mysqli_close($db_conn);
 			exit();
 		}
@@ -119,7 +120,7 @@
 	$rs = mysqli_query($db_conn, "COMMIT");
 	if ($rs == false)
 	{
-		echo ("Mysqli error: " . mysqli_error($db_conn));
+		bbs_cli_db_error("Mysqli error: ", $db_conn);
 		mysqli_close($db_conn);
 		exit();
 	}
@@ -128,7 +129,7 @@
 	if ($rs == false)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));

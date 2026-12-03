@@ -183,4 +183,38 @@
 			assert_same("1", bbs_q_value($db, "SELECT ? IS NULL", array(null)),
 				"an absent value stays absent instead of becoming an empty string");
 		},
+		// The batch jobs report on stdout, which cron redirects; what they must never
+		// carry there is the driver text
+		"bbs_cli_db_error prints the step and sends the driver text to the log" => function () {
+			$db = db_query_conn();
+
+			$log = tempnam(sys_get_temp_dir(), "bbs_cli_log_");
+			$previous = ini_set("error_log", $log);
+
+			$stdout = "";
+			try
+			{
+				// A failing statement, the same shape the batch scripts hit: the table
+				// name is what must not reach stdout
+				mysqli_query($db, "SELECT * FROM this_table_does_not_exist");
+
+				ob_start();
+				bbs_cli_db_error("Query section error: ", $db);
+				$stdout = (string) ob_get_clean();
+			}
+			finally
+			{
+				ini_set("error_log", $previous === false ? "" : $previous);
+			}
+
+			assert_same("Query section error\n", $stdout, "stdout carries the step alone");
+			assert_not_contains("this_table_does_not_exist", $stdout, "the table name is not printed");
+			assert_not_contains("Mysqli", $stdout, "no driver wording is printed");
+
+			$logged = (string) file_get_contents($log);
+			unlink($log);
+
+			assert_contains("bbs: Query section error:", $logged, "the log line names the step");
+			assert_contains("doesn", $logged, "and keeps the driver text for the operator");
+		},
 	);

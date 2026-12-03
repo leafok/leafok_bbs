@@ -30,6 +30,69 @@
 		return $result;
 	}
 
+	const DT_DIRS = array("bbs", "lib", "manage", "scripts", "www", "gen_ex", "export_xml", "stat");
+
+	// The statements that read the driver error, with the line breaks flattened so a
+	// call wrapped over three lines is still one statement
+	function dt_statements(string $text) : array
+	{
+		preg_match_all('/[^;{}]*mysqli_error\s*\([^;{}]*;/', preg_replace('/\s+/', " ", $text), $found);
+
+		return $found[0];
+	}
+
+	// Of those, the ones that put the text where a caller can see it: echoed, printed,
+	// or assigned into a message. The logging helpers take the text and answer with the
+	// fixed wording, and a branch on the error is a condition rather than a report
+	function dt_emitters(string $text) : array
+	{
+		$kept = array();
+
+		foreach (dt_statements($text) as $statement)
+		{
+			if (str_contains($statement, "bbs_db_error_logged") || str_contains($statement, "bbs_cli_db_error") ||
+				str_contains($statement, "error_log(") || str_contains($statement, "trigger_error("))
+			{
+				continue;
+			}
+
+			if (preg_match('/(^|[\s(])(echo|print)\b|=\s*"/', $statement))
+			{
+				$kept[] = $statement;
+			}
+		}
+
+		return $kept;
+	}
+
+	function dt_files() : array
+	{
+		static $files = null;
+
+		if ($files == null)
+		{
+			$files = array();
+			foreach (DT_DIRS as $dir)
+			{
+				if (!is_dir(BBS_ROOT . "/" . $dir))
+				{
+					continue;
+				}
+
+				foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(BBS_ROOT . "/" . $dir)) as $fi)
+				{
+					if (!$fi->isDir() && strcasecmp(substr($fi->getFilename(), -4), ".php") == 0)
+					{
+						array_push($files, $fi->getPathname());
+					}
+				}
+			}
+			sort($files);
+		}
+
+		return $files;
+	}
+
 	// The statement is deliberately shaped like a real failure: it names a table,
 	// quotes the statement and carries a submitted value
 	$code = <<<'CODE'
@@ -78,5 +141,82 @@
 			assert_same(-2, $body["return"]["code"], "the transaction failure keeps the same code");
 			assert_same("数据库操作失败，请稍后重试", $body["return"]["message"], "and the same message");
 			assert_contains("Query article list error:", $run["stderr"], "and is still logged");
+		},
+
+		// Whole statements, not lines: the helper name can sit on the line above the
+		// mysqli_error() argument, and a per-line scan reads that as a leak
+		"the driver-text scanner reads the shape it claims to read" => function () {
+			$shapes = array(
+				'echo ("Query section error: " . mysqli_error($db_conn));' => 1,
+				'echo "Query article list error: " . mysqli_error($db_conn);' => 1,
+				'print mysqli_error($db_conn);' => 1,
+				'$result_set["return"]["message"] = "Mysqli error: " . mysqli_error($db_conn);' => 1,
+				// the two forms the tree uses instead
+				'bbs_cli_db_error("Query section error: ", $db_conn);' => 0,
+				'$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn), $sql);' => 0,
+				// a failure the script branches on rather than reporting
+				'if ($rs == false && mysqli_error($db_conn) != "")' => 0,
+			);
+
+			foreach ($shapes as $source => $expected)
+			{
+				assert_same($expected, count(dt_emitters($source)), "scanner shape: " . substr($source, 0, 46));
+			}
+		},
+		"no shipped script sends driver text to its output" => function () {
+			$hits = array();
+			$statements = 0;
+
+			foreach (dt_files() as $file)
+			{
+				$text = (string) file_get_contents($file);
+				$statements += count(dt_statements($text));
+
+				foreach (dt_emitters($text) as $statement)
+				{
+					$hits[] = substr($file, strlen(BBS_ROOT) + 1) . ": " . substr($statement, 0, 90);
+				}
+			}
+
+			// Guards the scan against its own scope: the tree still asks the driver for
+			// an error string hundreds of times, all of them inside a logging helper
+			assert_true($statements > 250, "the scan covers the sites that read the driver: " . $statements);
+			assert_same(array(), $hits, implode(" | ", $hits));
+		},
+		// A batch file that calls the helper without the module reaches a fatal on the
+		// failure path, which is the one path this change is about
+		"every batch file that reports a database failure loads the query layer first" => function () {
+			$checked = 0;
+
+			foreach (dt_files() as $file)
+			{
+				$lines = file($file);
+				$require = $call = 0;
+
+				foreach ($lines as $no => $line)
+				{
+					if ($require == 0 && preg_match('#require_once __DIR__ \. "/(\.\./)?lib/db_query\.inc\.php"#', $line))
+					{
+						$require = $no + 1;
+					}
+					if ($call == 0 && preg_match('/\bbbs_cli_db_error\s*\(/', $line) &&
+						!preg_match('/\bfunction\s+bbs_cli_db_error\b/', $line))
+					{
+						$call = $no + 1;
+					}
+				}
+
+				if ($call == 0)
+				{
+					continue;
+				}
+
+				$checked++;
+				assert_true($require > 0 && $require < $call,
+					substr($file, strlen(BBS_ROOT) + 1) . " calls the helper at line $call" .
+					($require == 0 ? " without requiring the query layer" : " after requiring it at line $require"));
+			}
+
+			assert_true($checked >= 6, "the batch files are covered: " . $checked);
 		},
 	);

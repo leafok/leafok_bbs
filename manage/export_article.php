@@ -8,6 +8,7 @@
 
 	chdir(dirname($_SERVER["argv"][0]));
 
+	require_once __DIR__ . "/../lib/db_query.inc.php";
 	require_once __DIR__ . "/../lib/db_open.inc.php";
 	require_once __DIR__ . "/../lib/common.inc.php";
 
@@ -50,7 +51,7 @@
 		$rs = mysqli_query($db_conn, $sql);
 		if ($rs == false)
 		{
-			echo "Query article log error: " . mysqli_error($db_conn);
+			bbs_cli_db_error("Query article log error: ", $db_conn);
 			mysqli_close($db_conn);
 			exit(-2);
 		}
@@ -72,7 +73,7 @@
 		$rs = mysqli_query($db_conn, $sql);
 		if ($rs == false)
 		{
-			echo "Query article list error: " . mysqli_error($db_conn);
+			bbs_cli_db_error("Query article list error: ", $db_conn);
 			$ret = -2;
 			break;
 		}
@@ -119,7 +120,7 @@
 		$rs = mysqli_query($db_conn, $sql);
 		if ($rs == false)
 		{
-			echo "Query article log error: " . mysqli_error($db_conn);
+			bbs_cli_db_error("Query article log error: ", $db_conn);
 			$ret = -4;
 			break;
 		}

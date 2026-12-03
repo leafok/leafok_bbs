@@ -23,6 +23,7 @@
 
 	chdir(dirname($_SERVER["argv"][0]));
 
+	require_once __DIR__ . "/../lib/db_query.inc.php";
 	require_once __DIR__ . "/../lib/db_open.inc.php";
 	require_once __DIR__ . "/../lib/common.inc.php";
 
@@ -31,7 +32,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Query section error: " . mysqli_error($db_conn));
+		bbs_cli_db_error("Query section error: ", $db_conn);
 		exit();
 	}
 	if ($row = mysqli_fetch_array($rs))
@@ -56,7 +57,7 @@
 		$rs = mysqli_query($db_conn, $sql);
 		if ($rs == false)
 		{
-			echo ("Query dir error: " . mysqli_error($db_conn));
+			bbs_cli_db_error("Query dir error: ", $db_conn);
 			exit();
 		}
 
@@ -136,7 +137,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Query dir_list error: " . mysqli_error($db_conn));
+		bbs_cli_db_error("Query dir_list error: ", $db_conn);
 		exit();
 	}
 
@@ -181,7 +182,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Query article error: " . mysqli_error($db_conn));
+		bbs_cli_db_error("Query article error: ", $db_conn);
 		exit();
 	}
 
@@ -226,7 +227,7 @@
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
-		echo ("Update status error: " . mysqli_error($db_conn));
+		bbs_cli_db_error("Update status error: ", $db_conn);
 		exit();
 	}
 

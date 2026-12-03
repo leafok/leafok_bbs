@@ -21,6 +21,17 @@
 			return "数据库操作失败，请稍后重试";
 		}
 
+		// The batch jobs answer on stdout, which is what cron redirects or mails
+		// somewhere. The step name is what an operator acts on and carries no schema
+		// detail, so it stays on stdout; the driver text goes to the error log instead of
+		// travelling with output that may end up somewhere unexpected.
+		function bbs_cli_db_error(string $prefix, mysqli $db_conn) : void
+		{
+			error_log("bbs: " . $prefix . mysqli_error($db_conn));
+
+			echo rtrim($prefix, " :") . "\n";
+		}
+
 		function bbs_stmt(mysqli $db_conn, string $sql, array $params) : mysqli_stmt
 		{
 			$stmt = $db_conn->prepare($sql);
