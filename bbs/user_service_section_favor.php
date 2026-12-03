@@ -35,7 +35,9 @@
 
 		if ($s_favor->save_s_favor($_SESSION["BBS_uid"], $db_conn) != 0)
 		{
-			bbs_fail($result_set, -2, "Mysqli error: " . mysqli_error($db_conn));
+			error_log("bbs: Mysqli error: " . mysqli_error($db_conn));
+
+			bbs_fail($result_set, -2, "数据库操作失败，请稍后重试");
 		}
 
 		bbs_tx_commit();
