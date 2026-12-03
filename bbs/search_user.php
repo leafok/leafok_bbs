@@ -54,23 +54,34 @@
 			($type == 1 ? " INNER JOIN user_pubinfo ON user_list.UID = user_pubinfo.UID" : "") .
 			" WHERE user_list.enable AND ".
 			($type == 1 ? "nickname" : "username") .
-			" LIKE '%" . mysqli_real_escape_string($db_conn, $search_text) . "%'" .
-			($online ? " AND last_tm >= SUBDATE(NOW(), INTERVAL $BBS_user_off_line SECOND)" : "").
-			($friend ? " AND friend_list.UID = " . $_SESSION["BBS_uid"] : "");
+			" LIKE ?" .
+			($online ? " AND last_tm >= SUBDATE(NOW(), INTERVAL ? SECOND)" : "").
+			($friend ? " AND friend_list.UID = ?" : "");
 
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	$params = array("%" . $search_text . "%");
+	if ($online)
 	{
-		echo (bbs_db_error_logged("Query user error: ", mysqli_error($db_conn)));
+		array_push($params, intval($BBS_user_off_line));
+	}
+	if ($friend)
+	{
+		array_push($params, intval($_SESSION["BBS_uid"]));
+	}
+
+	try
+	{
+		$rows = bbs_q($db_conn, $sql, $params);
+	}
+	catch (BbsDbError $e)
+	{
+		echo (bbs_db_error_logged("Query user error: ", $e->getMessage(), $e->sql));
 		exit();
 	}
 
-	if ($row = mysqli_fetch_array($rs))
+	if (isset($rows[0]["rec_count"]))
 	{
-		$toa = $row["rec_count"];
+		$toa = $rows[0]["rec_count"];
 	}
-
-	mysqli_free_result($rs);
 
 	if (!in_array($rpp, $BBS_list_rpp_options))
 	{
@@ -109,20 +120,34 @@
 			($friend ? " INNER JOIN friend_list ON user_list.UID = friend_list.fUID" : "") .
 			" INNER JOIN user_pubinfo ON user_list.UID = user_pubinfo.UID WHERE user_list.enable AND ".
 			($type == 1 ? "nickname" : "username") .
-			" LIKE '%" . mysqli_real_escape_string($db_conn, $search_text) . "%'" .
-			($online ? " AND last_tm >= SUBDATE(NOW(), INTERVAL $BBS_user_off_line SECOND)" : "").
-			($friend ? " AND friend_list.UID = " . $_SESSION["BBS_uid"] : "") .
+			" LIKE ?" .
+			($online ? " AND last_tm >= SUBDATE(NOW(), INTERVAL ? SECOND)" : "").
+			($friend ? " AND friend_list.UID = ?" : "") .
 			" ORDER BY " . ($type == 1 ? "nickname" : "username") .
-			" LIMIT " . ($page - 1) * $rpp . ", $rpp";
+			" LIMIT ?, ?";
 
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	$params = array("%" . $search_text . "%");
+	if ($online)
 	{
-		echo (bbs_db_error_logged("Query user error: ", mysqli_error($db_conn)));
+		array_push($params, intval($BBS_user_off_line));
+	}
+	if ($friend)
+	{
+		array_push($params, intval($_SESSION["BBS_uid"]));
+	}
+	array_push($params, intval(($page - 1) * $rpp), intval($rpp));
+
+	try
+	{
+		$rows = bbs_q($db_conn, $sql, $params);
+	}
+	catch (BbsDbError $e)
+	{
+		echo (bbs_db_error_logged("Query user error: ", $e->getMessage(), $e->sql));
 		exit();
 	}
 
-	while ($row = mysqli_fetch_array($rs))
+	foreach ($rows as $row)
 	{
 		array_push($result_set["data"]["users"], array(
 			"uid" => $row["UID"],
@@ -134,7 +159,6 @@
 			"last_login_dt" => (new DateTimeImmutable($row["last_login_dt"]))->setTimezone($_SESSION["BBS_user_tz"]),
 		));
 	}
-	mysqli_free_result($rs);
 
 	// Cleanup
 	unset($type);

@@ -99,6 +99,21 @@
 			$rows = ($rs === false ? array() : $rs->fetch_all(MYSQLI_ASSOC));
 			$stmt->close();
 
+			// get_result() yields native PHP types, so an INT column comes back as int,
+			// while the text protocol these statements replace always yielded strings.
+			// Keep the old shape: the values reach json_encode and string comparisons,
+			// where the difference is visible to the client.
+			foreach ($rows as $index => $row)
+			{
+				foreach ($row as $key => $value)
+				{
+					if (is_int($value) || is_float($value))
+					{
+						$rows[$index][$key] = (string) $value;
+					}
+				}
+			}
+
 			return $rows;
 		}
 

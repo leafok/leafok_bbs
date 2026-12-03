@@ -49,10 +49,15 @@
 			assert_same($text, $bound, "the rows are identical");
 			assert_true(count($bound) > 0, "the sample section has articles to compare");
 
-			// Prepared statements carry the column type, where the text protocol
-			// returned every column as a string
+			// get_result() would report AID with the column's own type, while the text
+			// protocol these statements replace always yielded strings. bbs_q keeps the
+			// old shape because the values reach json_encode and string comparisons.
 			$typed = bbs_q($db, "SELECT AID FROM bbs WHERE SID = ? ORDER BY AID LIMIT 1", array(4));
-			assert_true(is_int($typed[0]["AID"]), "an integer column comes back as an int");
+			$plain = mysqli_fetch_array(mysqli_query($db,
+				"SELECT AID FROM bbs WHERE SID = 4 ORDER BY AID LIMIT 1"), MYSQLI_ASSOC);
+
+			assert_same($plain["AID"], $typed[0]["AID"], "an integer column keeps the text protocol's string type");
+			assert_true(is_string($typed[0]["AID"]), "the value is a string, not an int");
 		},
 		"bbs_q_value reads the first column of the first row" => function () {
 			$db = db_query_conn();
@@ -173,9 +178,9 @@
 				"an int survives the type mapping");
 			assert_same("x'y", (string) bbs_q_value($db, "SELECT ? AS v", array("x'y")),
 				"a string with a quote comes back unchanged");
-			assert_same(1, bbs_q_value($db, "SELECT 1 = ?", array(true)),
+			assert_same("1", bbs_q_value($db, "SELECT 1 = ?", array(true)),
 				"a flag binds as the number the column holds");
-			assert_same(1, bbs_q_value($db, "SELECT ? IS NULL", array(null)),
+			assert_same("1", bbs_q_value($db, "SELECT ? IS NULL", array(null)),
 				"an absent value stays absent instead of becoming an empty string");
 		},
 	);

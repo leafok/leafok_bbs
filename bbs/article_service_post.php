@@ -563,15 +563,16 @@
 	// Store attachments
 	foreach ($attachments as $attachment)
 	{
-		$sql = "INSERT INTO upload_file(UID, size, filename, `check`) VALUES(" .
-				$_SESSION["BBS_uid"] . ", " . $attachment['size'] . ", '" .
-				mysqli_real_escape_string($db_conn, $attachment['name']) . "', 0)";
-
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
+		try
+		{
+			bbs_q_exec($db_conn, "INSERT INTO upload_file(UID, size, filename, `check`)
+					VALUES(?, ?, ?, 0)",
+				array(intval($_SESSION["BBS_uid"]), intval($attachment['size']), $attachment['name']));
+		}
+		catch (BbsDbError $e)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = bbs_db_error_logged("Add upload file error: ", mysqli_error($db_conn));
+			$result_set["return"]["message"] = bbs_db_error_logged("Add upload file error: ", $e->getMessage(), $e->sql);
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -592,14 +593,15 @@
 	}
 
 	// Add content
-	$sql = "INSERT INTO bbs_content(AID, content) values(0, '" .
-			mysqli_real_escape_string($db_conn, $content) . "')";
-
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	try
+	{
+		bbs_q_exec($db_conn, "INSERT INTO bbs_content(AID, content) VALUES(0, ?)",
+			array($content));
+	}
+	catch (BbsDbError $e)
 	{
 		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = bbs_db_error_logged("Add content error: ", mysqli_error($db_conn));
+		$result_set["return"]["message"] = bbs_db_error_logged("Add content error: ", $e->getMessage(), $e->sql);
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));
@@ -608,20 +610,19 @@
 
 	if($id == 0) // Post article
 	{
-		$sql = "INSERT INTO bbs(SID, TID, UID, username, nickname, title, CID, transship,
-				sub_dt, sub_ip, reply_note, exp, last_reply_dt, icon, length)
-				VALUES($sid, $tid, " . $_SESSION["BBS_uid"] . ", '" .
-				mysqli_real_escape_string($db_conn, $_SESSION["BBS_username"]) . "', '" .
-				mysqli_real_escape_string($db_conn, $nickname) . "', '" .
-				mysqli_real_escape_string($db_conn, $title) . "', " .
-				"$cid, $transship, NOW(), '" . client_addr() .
-				"', $reply_note, $exp, NOW(), $emoji, $length)";
-
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
+		try
+		{
+			bbs_q_exec($db_conn, "INSERT INTO bbs(SID, TID, UID, username, nickname, title, CID, transship,
+					sub_dt, sub_ip, reply_note, exp, last_reply_dt, icon, length)
+					VALUES(?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?, ?, ?, NOW(), ?, ?)",
+				array(intval($sid), intval($tid), intval($_SESSION["BBS_uid"]), $_SESSION["BBS_username"],
+					$nickname, $title, intval($cid), intval($transship), client_addr(),
+					intval($reply_note), intval($exp), intval($emoji), intval($length)));
+		}
+		catch (BbsDbError $e)
 		{
 			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = bbs_db_error_logged("Add article error: ", mysqli_error($db_conn));
+			$result_set["return"]["message"] = bbs_db_error_logged("Add article error: ", $e->getMessage(), $e->sql);
 
 			mysqli_close($db_conn);
 			exit(json_encode($result_set));
@@ -631,17 +632,17 @@
 		//Set last reply info
 		if ($reply_id > 0)
 		{
-			$sql = "UPDATE bbs SET reply_count = reply_count + 1,
-					last_reply_dt = NOW(), last_reply_UID=" . $_SESSION["BBS_uid"] .
-					", last_reply_username = '" . mysqli_real_escape_string($db_conn, $_SESSION["BBS_username"]) .
-					"', last_reply_nickname = '" . mysqli_real_escape_string($db_conn, $nickname) .
-					"' WHERE Aid = $tid";
-
-			$rs = mysqli_query($db_conn, $sql);
-			if ($rs == false)
+			try
+			{
+				bbs_q_exec($db_conn, "UPDATE bbs SET reply_count = reply_count + 1,
+						last_reply_dt = NOW(), last_reply_UID = ?, last_reply_username = ?,
+						last_reply_nickname = ? WHERE Aid = ?",
+					array(intval($_SESSION["BBS_uid"]), $_SESSION["BBS_username"], $nickname, intval($tid)));
+			}
+			catch (BbsDbError $e)
 			{
 				$result_set["return"]["code"] = -2;
-				$result_set["return"]["message"] = bbs_db_error_logged("Update replied article error: ", mysqli_error($db_conn));
+				$result_set["return"]["message"] = bbs_db_error_logged("Update replied article error: ", $e->getMessage(), $e->sql);
 
 				mysqli_close($db_conn);
 				exit(json_encode($result_set));
