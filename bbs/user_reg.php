@@ -20,7 +20,7 @@
 		"year_selected" => $year_current - 25,
 		"month_selected" => 1,
 		"day_selected" => 1,
-		"eula" => LML(file_get_contents("../bbs/doc/eula.txt"), 1024, false),
+		"eula" => LML(file_get_contents(__DIR__ . "/doc/eula.txt"), 1024, false),
 	);
 
 	// Output with theme view

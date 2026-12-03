@@ -40,7 +40,7 @@ function load_user_info($uid, $db_conn)
 
 	$_SESSION["BBS_priv"]->loadpriv($uid, $db_conn);
 
-	$stat = stat("../bbs/doc/eula.txt");
+	$stat = stat(__DIR__ . "/doc/eula.txt");
 	if ($stat !== false)
 	{
 		$BBS_eula_tm = $stat["mtime"];

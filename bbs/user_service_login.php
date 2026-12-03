@@ -359,7 +359,7 @@
 		case -2:
 			if (!$agreement)
 			{
-				$buffer = file_get_contents("../bbs/doc/eula.txt");
+				$buffer = file_get_contents(__DIR__ . "/doc/eula.txt");
 
 				$result_set["return"]["code"] = 4;
 				$result_set["return"]["message"] = LML($buffer, 1024, false);
