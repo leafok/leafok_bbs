@@ -122,7 +122,9 @@
 		"messages" => array(),
 	);
 
-	$sql = "SELECT bbs_msg.*, nickname FROM bbs_msg LEFT JOIN user_pubinfo ON " .
+	// A letter outlives whichever side of it is purged, so the counterpart on the far side of
+	// this join may have no row to name it by
+	$sql = "SELECT bbs_msg.*, IFNULL(nickname, '（已升天用户）') AS nickname FROM bbs_msg LEFT JOIN user_pubinfo ON " .
 			($sent ? "toUID" : "fromUID") . " = user_pubinfo.UID WHERE " .
 			($sent ? "fromUID" : "toUID") . " = " . $_SESSION["BBS_uid"] .
 			" AND " . ($sent ? "s_deleted" : "deleted") .

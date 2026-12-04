@@ -24,7 +24,7 @@
 	const BOUND_DB = "lbbs";
 	const BOUND_MARK = "zzbind";
 	const BOUND_SID = "zzbindsid";
-	const BOUND_TABLES = array("user_list", "user_pubinfo", "user_err_login_log",
+	const BOUND_TABLES = array("user_list", "user_pubinfo", "user_err_login_log", "bbs_msg",
 		"user_modify_email_verify", "ex_dir", "user_online", "bbs_article_op");
 
 	// The driver must stay quiet on failure: bbs_stmt turns a failed prepare or
@@ -494,6 +494,66 @@
 					"the id the login left behind carries no online row");
 			});
 		},
+		// A letter outlives whichever account is purged, so the person reading the other half of
+		// the thread is gone: the list names that counterpart instead of leaving the column blank
+		"the mail list names a counterpart whose account was purged" => function () {
+			// the whole list statement as one needle: its parts occur in the two count queries too,
+			// and an assertion that any of them matches somewhere in the file proves nothing
+			$statement = "IFNULL(nickname, '（已注销用户）') AS nickname FROM bbs_msg LEFT JOIN user_pubinfo ON \" ."
+				. ' ($sent ? "toUID" : "fromUID") . " = user_pubinfo.UID WHERE " .'
+				. ' ($sent ? "fromUID" : "toUID") . " = " . $_SESSION["BBS_uid"] . " AND "'
+				. ' . ($sent ? "s_deleted" : "deleted") . " = 0 ORDER BY MID DESC LIMIT "';
+			assert_contains($statement, bound_source("bbs/msg_read.php"),
+				"the list falls back when the counterpart has no row, and still joins and filters by the viewer's side");
+
+			bound_case(function (mysqli $db, array $seed) {
+				bbs_q_exec($db, "INSERT INTO user_list(username, password, temp_password, enable, verified, p_login)
+						VALUES('zzbindgone', MD5('pw123456'), '', 1, 1, 1)", array());
+				$gone = (int) $db->insert_id;
+
+				// bound_seed already gave the live account its public record, so only the nickname
+				// and the doomed account's own row are added here
+				bbs_q_exec($db, "UPDATE user_pubinfo SET nickname = 'zzbind-live' WHERE UID = ?", array($seed["uid"]));
+				bbs_q_exec($db, "INSERT INTO user_pubinfo(UID, nickname, email, life) VALUES
+						(?, 'zzbind-gone', 'zzbindgone@example.invalid', 100)", array($gone));
+
+				// the purge takes the account and its own record with it, and leaves the letters
+				bbs_q_exec($db, "DELETE FROM user_list WHERE UID = ?", array($gone));
+				bbs_q_exec($db, "DELETE FROM user_pubinfo WHERE UID = ?", array($gone));
+
+				bbs_q_exec($db, "INSERT INTO bbs_msg(fromUID, toUID, content, send_dt, send_ip, new, deleted, s_deleted) VALUES
+						(?, ?, 'zzbind-inbox', NOW(), '10.20.30.7', 1, 0, 0),
+						(?, ?, 'zzbind-sent', NOW(), '10.20.30.8', 0, 0, 0),
+						(?, ?, 'zzbind-self', NOW(), '10.20.30.6', 0, 0, 0)",
+						array($gone, $seed["uid"], $seed["uid"], $gone, $seed["uid"], $seed["uid"]));
+
+				$read = function (string $sql) use ($db, $seed) : array
+				{
+					return bbs_q_one($db, $sql, array($seed["uid"]));
+				};
+
+				$inbox = "SELECT bbs_msg.*, IFNULL(nickname, '（已注销用户）') AS nickname
+						FROM bbs_msg LEFT JOIN user_pubinfo ON fromUID = user_pubinfo.UID
+						WHERE toUID = ? AND content = 'zzbind-inbox' AND deleted = 0";
+				$sent = "SELECT bbs_msg.*, IFNULL(nickname, '（已注销用户）') AS nickname
+						FROM bbs_msg LEFT JOIN user_pubinfo ON toUID = user_pubinfo.UID
+						WHERE fromUID = ? AND content = 'zzbind-sent' AND s_deleted = 0";
+				$mine = "SELECT bbs_msg.*, IFNULL(nickname, '（已注销用户）') AS nickname
+						FROM bbs_msg LEFT JOIN user_pubinfo ON toUID = user_pubinfo.UID
+						WHERE fromUID = ? AND content = 'zzbind-self' AND s_deleted = 0";
+
+				$row = $read($inbox);
+				assert_same('（已注销用户）', $row["nickname"], "a letter from a purged account says so");
+				assert_same((string) $gone, $row["fromUID"], "and it still carries the id it came from");
+
+				assert_same('（已注销用户）', $read($sent)["nickname"],
+					"a letter sent to a purged account says so in the 已发送 view");
+
+				assert_same('zzbind-live', $read($mine)["nickname"],
+					"while a counterpart that is still here keeps their own nickname");
+			});
+		},
+
 		// last, because it ends the transaction every case above ran inside
 		"the transaction is rolled back, so lbbs keeps the rows it had" => function () {
 			$db = bound_db();
@@ -514,6 +574,7 @@
 				"ex_dir" => "SID = 911",
 				"user_online" => "SID LIKE 'zzbind%' OR SID = 'zz\\'bind-sid'",
 				"bbs_article_op" => "AID IN (777901, 777903)",
+			"bbs_msg" => "content LIKE 'zzbind%'",
 			) as $table => $cond)
 			{
 				assert_same(0, (int) $db->query("SELECT COUNT(*) c FROM `$table` WHERE $cond")->fetch_assoc()["c"],

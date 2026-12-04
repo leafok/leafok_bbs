@@ -94,13 +94,16 @@
 	// The columns that are deliberately left behind, with the reason. A new account column in
 	// the schema has to appear here or in the map, so the choice cannot be missed by accident.
 	const PURGE_EXEMPT = array(
-		// moderation and privilege history outlives the account on purpose
+		// moderation and privilege history outlives the account on purpose: an appointment or a
+		// ban is a record of what happened, not a grant that is still in force. 版主一览 and the
+		// section settings list the current holders by joining user_list, so a row whose account
+		// was purged shows up nowhere without anyone having to delete it
 		"ban_user_list.UID", "ban_user_list.ban_UID", "ban_user_list.unban_UID",
 		"section_master.UID", "admin_config.UID",
 		// attributed to the article, not the author: the section retention path removes them
 		"bbs.UID", "bbs.last_reply_UID", "upload_file.UID",
-		// a letter is read by both sides, so it outlives whichever account goes and is
-		// collected on its own terms, once neither name is an account any more
+		// a letter belongs to both sides: each of them lets go by trashing it or by ceasing to
+		// exist, and the nightly sweep takes it once both have let go and it is old
 		"bbs_msg.fromUID", "bbs_msg.toUID",
 		// audit trails that the nightly time based sweeps do eventually remove
 		"bbs_article_op.UID", "user_login_log.UID", "section_config.set_UID", "user_life_log.set_UID",
