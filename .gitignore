@@ -19,11 +19,12 @@ CVS/
 /gen_ex/attachment/
 /gen_ex/index.html
 
-# Site-specific deployment files (branding, portal and local configuration);
-# sample configuration lives in TODO/conf and is tracked.
+# Site-specific deployment files (branding and local configuration); sample
+# configuration lives in TODO/conf and is tracked. The portal under /www is not
+# ignored: it is a submodule of github.com/leafok88/fenglin_www, so the pages stay
+# at /www/ where ../lib and ../bbs expect them.
 /conf/
 /images/
-/www/
 /index.php
 /robots.txt
 
