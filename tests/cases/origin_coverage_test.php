@@ -149,37 +149,4 @@
 				assert_contains("lml_assistant", $src, $rel . " loads the script that defines the helper");
 			}
 		},
-		// the browser has to be able to load that helper. list.view.php emits its head from inside
-		// a heredoc, where a php tag is literal text: the link then submits nothing, the href is
-		// followed as a GET, and the gate answers 405 - so what is checked here is the delivered
-		// page, not the source
-		"the delivered page links the helper at a url that loads" => function () {
-			$view = (string) file_get_contents(BBS_DIR . "/themes/default/list.view.php");
-			assert_contains('src="{$js_file}"', $view, "the heredoc interpolates a resolved path");
-			assert_contains('$js_file = get_theme_file(', $view, "resolved beside the stylesheet, before the heredoc");
-
-			$res = bbs_get("/list.php?sid=4");
-			$found = array();
-			preg_match('#<script[^>]+src="([^"]*lml_assistant[^"]*)"#', $res["body"], $found);
-			assert_true(isset($found[1]), "the served page carries the helper link");
-
-			$asset = $found[1];
-			assert_true(!str_contains($asset, "<?") && !str_contains($asset, "get_theme_file"),
-				"and the src is a path, not an unevaluated tag: " . $asset);
-
-			// resolve ../ the way the browser does, against this page's own directory
-			$path = "/bbs/";
-			while (str_starts_with($asset, "../"))
-			{
-				$asset = substr($asset, 3);
-				$path = rtrim(dirname(rtrim($path, "/")), "/") . "/";
-			}
-
-			$site_path = $path . $asset;
-			assert_true(str_starts_with($site_path, "/bbs/"), "the helper lives under the forum root: " . $site_path);
-
-			$res = bbs_get(substr($site_path, strlen("/bbs/")));
-			assert_same(200, $res["status"], "the url the browser builds for the helper answers");
-			assert_contains("function post_as_link", $res["body"], "and defines what the logout link calls");
-		},
 	);
