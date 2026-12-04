@@ -41,7 +41,11 @@ if (!defined("_BBS_THEME_INIT_"))
 			"view/view_article" => "gen_ex_article.view.php",
 		),
 		"portal" => array(
-			"css/default" => "../www/css/default.css",
+			// the portal theme ships its own copies: ../www is a submodule that not every
+			// consumer of this repository can fetch, and a page that leans on it would lose its
+			// stylesheet without anything ever reporting it
+			"css/default" => "css/default.css",
+			"images/dl" => "images/dl.gif",
 			"view/view_article" => "view_article.view.php",
 		),
 		"export_xml" => array(

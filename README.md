@@ -78,6 +78,7 @@ npm install
 
 ### 4. Site Customization
 - Modify `lib/common.inc.php` for site-specific configurations
+- `www/` (the demo site landing pages) is a submodule of a separate repository that is  **not public**.
 
 ### 5. Directory Permissions
 - Create directories (if they don't exist):

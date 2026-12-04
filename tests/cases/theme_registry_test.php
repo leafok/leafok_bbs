@@ -87,4 +87,64 @@
 				assert_contains('get_theme_file("view/' . $view . '"', $src, "$page must render view/$view");
 			}
 		},
+
+		// the repository is public while /www is a submodule of a private one, so no theme may lean
+		// on files that exist only there: an outside reader gets an empty /www, where a php include
+		// is fatal and a stylesheet path is a silent 404
+		"no theme entry or view include reaches into the www submodule" => function () {
+			global $BBS_theme_set;
+
+			$assets = 0;
+			foreach ($BBS_theme_set as $theme => $map)
+			{
+				foreach ($map as $key => $name)
+				{
+					assert_true(!str_contains($name, "../"),
+						"$theme/$key points outside its own theme directory: $name");
+
+					if (str_starts_with($key, "view/"))
+					{
+						continue;
+					}
+
+					$assets++;
+				}
+			}
+			assert_true($assets >= 4, "the asset entries were walked, found $assets");
+
+			$hits = array();
+			foreach (glob(BBS_DIR . "/themes/*/*.view.php") as $view)
+			{
+				$src = (string) file_get_contents($view);
+				if (preg_match_all('/(?:require|include)[^;]*?"[^"]*\/www\/[^"]*"/', $src, $found))
+				{
+					foreach ($found[0] as $line)
+					{
+						array_push($hits, basename($view) . ": " . $line);
+					}
+				}
+			}
+			assert_same(array(), $hits, "views that load files from the submodule: " . implode(" | ", $hits));
+		},
+
+		// the portal theme is self-contained only while these files are in it
+		"the portal theme carries its own stylesheet, icon and chrome" => function () {
+			$dir = BBS_DIR . "/themes/portal";
+
+			foreach (array("css/default.css", "images/dl.gif", "head.inc.php", "foot.inc.php",
+				"view_article.view.php") as $file)
+			{
+				assert_true(is_file($dir . "/" . $file), "the portal theme must ship $file");
+			}
+
+			global $BBS_theme_set;
+			assert_same("css/default.css", $BBS_theme_set["portal"]["css/default"],
+				"its stylesheet is the theme's own copy");
+			assert_same("images/dl.gif", $BBS_theme_set["portal"]["images/dl"],
+				"and so is its download icon");
+
+			$view = (string) file_get_contents($dir . "/view_article.view.php");
+			assert_contains('include __DIR__ . "/head.inc.php";', $view, "the view includes the theme's header");
+			assert_contains('include __DIR__ . "/foot.inc.php";', $view, "and the theme's footer");
+		},
 	);
