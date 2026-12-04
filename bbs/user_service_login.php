@@ -409,6 +409,41 @@
 	$_SESSION["BBS_login_tm"] = time();
 	$_SESSION["BBS_vn_str"] = "";
 
+	// The id is only replaced once the login has nothing left to ask for: every step
+	// that makes the client submit again - the temp password prompt, the new password
+	// round, the EULA - exits above, so those rounds keep the id they arrived with.
+	$sid_last = session_sid();
+
+	if (session_regenerate_id(true) == false)
+	{
+		$result_set["return"]["code"] = -2;
+		$result_set["return"]["message"] = "刷新会话标识失败";
+
+		mysqli_close($db_conn);
+		exit(json_encode($result_set));
+	}
+
+	// keep_alive() ends any session whose online row is missing, so the row has to
+	// carry the new id before it runs. SID is the primary key, so both ids are
+	// cleared first: that way the row left by a previous session under the new id
+	// cannot collide with the insert.
+	$sql = "DELETE FROM user_online WHERE SID IN (?, ?)";
+	try
+	{
+		bbs_q_exec($db_conn, $sql, array($sid_last, session_sid()));
+
+		$sql = "INSERT INTO user_online(SID, UID, ip, login_tm, last_tm) VALUES(?, ?, ?, NOW(), NOW())";
+		bbs_q_exec($db_conn, $sql, array(session_sid(), $uid, client_addr()));
+	}
+	catch (BbsDbError $e)
+	{
+		$result_set["return"]["code"] = -2;
+		$result_set["return"]["message"] = bbs_db_error_logged("Move online user error: ", $e->getMessage(), $e->sql);
+
+		mysqli_close($db_conn);
+		exit(json_encode($result_set));
+	}
+
 	if (!keep_alive($db_conn))
 	{
 		$result_set["return"]["code"] = -2;

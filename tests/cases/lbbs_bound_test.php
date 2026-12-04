@@ -413,6 +413,87 @@
 					"a quote in the name matches nobody");
 			});
 		},
+		// The id is replaced only after every step that makes the client submit again, and
+		// the online row is moved rather than renamed. Both halves are what the first attempt
+		// (added 149ff72, reverted cb13288 the next day) got wrong around the EULA and the
+		// forced password change, so the order of these markers in the shipped file is the
+		// thing under test, not a detail of it.
+		"the session id is replaced only once the login has nothing left to ask for" => function () {
+			$src = file_get_contents(BBS_ROOT . "/bbs/user_service_login.php");
+			assert_true($src !== false, "cannot read bbs/user_service_login.php");
+
+			assert_same(1, substr_count($src, "session_regenerate_id(true)"),
+				"the id is replaced on exactly one path, the one that finishes the login");
+			$rotate = strpos($src, "session_regenerate_id(true)");
+
+			foreach (array(
+				'使用临时密码登录需设置新密码' => "the temp password prompt",
+				'密码已修改，请重新登陆' => "the new password round",
+				'$result_set["return"]["code"] = 4;' => "the EULA step",
+				'您已被封禁全站登陆权限！' => "the banned account reply",
+				'用户名或密码不正确' => "the failed credential reply",
+			) as $needle => $label)
+			{
+				$at = strpos($src, $needle);
+				assert_true($at !== false, "the login still answers " . $label . " with its own message");
+				assert_true($at < $rotate, $label . " leaves before the id is replaced");
+			}
+
+			$alive = strpos($src, "if (!keep_alive(\$db_conn))");
+			assert_true($alive !== false, "and the page still ends through keep_alive");
+			assert_true($rotate < $alive, "the id is replaced before keep_alive looks the session up");
+
+			// Renaming the row in place collides on user_online's primary key, which is why
+			// the reverted attempt had to delete the target id first
+			assert_not_contains("UPDATE user_online SET SID", $src,
+				"the row follows the id by delete and insert, not by an update of the key");
+		},
+		// keep_alive() ends any session whose online row is missing, so the move has to land
+		// before it runs - and it has to survive a row already sitting on the new id.
+		"the online row follows the new id, and keep_alive still finds a row to mark" => function () {
+			$clear = bound_shipped("bbs/user_service_login.php", 'array($sid_last, session_sid())',
+				array("DELETE FROM user_online WHERE SID IN (?, ?)"));
+			$take = bound_shipped("bbs/user_service_login.php", 'array(session_sid(), $uid, client_addr())',
+				array("INSERT INTO user_online(SID, UID, ip, login_tm, last_tm) VALUES(?, ?, ?, NOW(), NOW())"));
+			$mark = bound_shipped("bbs/session_init.inc.php",
+				'array(intval($_SESSION["BBS_uid"]), client_addr(),
+					date("Y-m-d H:i:s", $_SESSION["BBS_login_tm"]), session_sid())',
+				array(
+					"UPDATE user_online SET UID = ?, ip = ?, current_action = 'WWW', login_tm = ?,",
+					"last_tm = NOW() WHERE SID = ?",
+				));
+
+			bound_case(function (mysqli $db, array $seed) use ($clear, $take, $mark) {
+				$sid_last = "zzbind-old";
+				$sid_new = "zzbind-new";
+
+				bound_run($db, "INSERT INTO user_online(SID, UID, ip, current_action, login_tm, last_tm) VALUES
+						('$sid_last', " . $seed["uid"] . ", '10.20.30.44', 'WWW', NOW(), NOW()),
+						('$sid_new', 424242, '10.99.99.99', 'exit', NOW(), NOW())");
+
+				// the statement pair the login runs, in order, with the new id already taken
+				assert_same(2, bbs_q_exec($db, $clear, array($sid_last, $sid_new)),
+					"the clear takes both ids, which is what keeps the insert off the primary key");
+				assert_same(1, bbs_q_exec($db, $take, array($sid_new, $seed["uid"], "10.20.30.60")),
+					"and the row is created under the id the session now carries");
+
+				assert_same(array("SID" => $sid_new, "UID" => (string) $seed["uid"], "ip" => "10.20.30.60"),
+					bbs_q_one($db, "SELECT SID, UID, ip FROM user_online WHERE SID IN (?, ?) ORDER BY SID",
+						array($sid_last, $sid_new)),
+					"only the new id has a row, and it holds the signed-in account");
+
+				// keep_alive() runs the update the page's own session row needs, and ends the
+				// session when it finds nothing: this is the call the ordering exists for
+				assert_same(1, bbs_q_exec($db, $mark, array($seed["uid"], "10.11.12.13", "2026-01-02 03:04:05", $sid_new)),
+					"keep_alive's update finds the row under the new id");
+				assert_same(array("current_action" => "WWW", "UID" => (string) $seed["uid"], "ip" => "10.11.12.13"),
+					bbs_q_one($db, "SELECT current_action, UID, ip FROM user_online WHERE SID = ?", array($sid_new)),
+					"and marks the signed-in session alive");
+
+				assert_same(0, count(bbs_q($db, "SELECT SID FROM user_online WHERE SID = ?", array($sid_last))),
+					"the id the login left behind carries no online row");
+			});
+		},
 		// last, because it ends the transaction every case above ran inside
 		"the transaction is rolled back, so lbbs keeps the rows it had" => function () {
 			$db = bound_db();
