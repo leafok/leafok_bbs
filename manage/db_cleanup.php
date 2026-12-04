@@ -86,14 +86,6 @@
 		exit();
 	}
 
-	$sql = "DELETE FROM bbs_msg WHERE send_dt < SUBDATE(NOW(), INTERVAL $BBS_user_msg_retention DAY) AND (NOT new)";
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
-	{
-		echo (bbs_db_error_logged("Delete bbs_msg error: ", mysqli_error($db_conn)));
-		exit();
-	}
-
 	$sql = "DELETE FROM view_article_log WHERE dt < SUBDATE(NOW(), INTERVAL $BBS_new_article_period DAY)";
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
@@ -311,10 +303,11 @@
 		echo ("Purge UID in list ($uid_list_str)<br />\n");
 
 		// A table can name several of its own account columns: friend_list holds the
-		// relation twice over, once for each side of it
+		// relation twice over, once for each side of it. bbs_msg is not here at all: a letter
+		// outlives whichever account goes, and only the sweep above, on both sides having
+		// trashed it, removes one
 		$user_db = array(
 			"article_favorite" => "UID",
-			"bbs_msg" => "toUID",
 			"friend_list" => array("UID", "fUID"),
 			"section_favorite" => "UID",
 			"user_pubinfo" => "UID",
@@ -346,6 +339,23 @@
 				}
 			}
 		}
+	}
+
+	// A letter is read by both sides, so it is dropped only once each side has let go of it: a
+	// side keeps its claim while its account exists and it has not trashed the letter. Whether it
+	// was read is not a claim on either side, so it plays no part here. Run after the purge above
+	// so an account deleted by this same pass counts as gone.
+	$sql = "DELETE bbs_msg FROM bbs_msg
+			LEFT JOIN user_list AS sender ON sender.UID = bbs_msg.fromUID
+			LEFT JOIN user_list AS recipient ON recipient.UID = bbs_msg.toUID
+			WHERE bbs_msg.send_dt < SUBDATE(NOW(), INTERVAL $BBS_user_msg_retention DAY)
+			AND (sender.UID IS NULL OR bbs_msg.s_deleted)
+			AND (recipient.UID IS NULL OR bbs_msg.deleted)";
+	$rs = mysqli_query($db_conn, $sql);
+	if ($rs == false)
+	{
+		echo (bbs_db_error_logged("Delete bbs_msg error: ", mysqli_error($db_conn)));
+		exit();
 	}
 
 	mysqli_close($db_conn);

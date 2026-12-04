@@ -64,7 +64,7 @@
 			$map[$entry[1]] = $columns[1];
 		}
 
-		assert_true(count($map) >= 14, "the map was parsed, not lost: " . count($map) . " tables");
+		assert_true(count($map) >= 13, "the map was parsed, not lost: " . count($map) . " tables");
 
 		return $map;
 	}
@@ -98,7 +98,10 @@
 		"ban_user_list.UID", "ban_user_list.ban_UID", "ban_user_list.unban_UID",
 		"section_master.UID", "admin_config.UID",
 		// attributed to the article, not the author: the section retention path removes them
-		"bbs.UID", "bbs.last_reply_UID", "upload_file.UID", "bbs_msg.fromUID",
+		"bbs.UID", "bbs.last_reply_UID", "upload_file.UID",
+		// a letter is read by both sides, so it outlives whichever account goes and is
+		// collected on its own terms, once neither name is an account any more
+		"bbs_msg.fromUID", "bbs_msg.toUID",
 		// audit trails that the nightly time based sweeps do eventually remove
 		"bbs_article_op.UID", "user_login_log.UID", "section_config.set_UID", "user_life_log.set_UID",
 		// expires on its own, keyed by session
@@ -150,7 +153,9 @@
 			$conn->set_charset("utf8");
 
 			$GLOBALS["purge_baseline"] = array();
-			foreach (array_keys(purge_map()) as $table)
+			// bbs_msg is no longer in the map, but the cases still write it, so it is baselined
+			// by name
+			foreach (array_merge(array_keys(purge_map()), array("bbs_msg")) as $table)
 			{
 				$GLOBALS["purge_baseline"][$table] =
 					(int) $conn->query("SELECT COUNT(*) c FROM `$table`")->fetch_assoc()["c"];
@@ -205,13 +210,16 @@
 		bbs_q_exec($db, "INSERT INTO article_favorite(UID, AID) VALUES (?, 779001), (?, 779001)",
 			array($ids["dying"], $ids["clean"]));
 
-		// one message each way, and one between the two accounts that stay
+		// one message each way, one between the two accounts that stay, and one the purged
+		// account sent to itself: that last one is the only letter with no reader left once the
+		// account is gone, which is the case the unreachable sweep exists for
 		bbs_q_exec($db, "INSERT INTO bbs_msg(fromUID, toUID, content, send_dt, send_ip, new, deleted, s_deleted) VALUES
-				(?, ?, 'out', '2026-11-01 08:00:00', '10.20.30.1', 0, 0, 0),
-				(?, ?, 'in', '2026-11-01 08:00:00', '10.20.30.2', 0, 0, 0),
-				(?, ?, 'keep', '2026-11-01 08:00:00', '10.20.30.3', 0, 0, 0)",
+				(?, ?, 'zzpurge-out', '2026-11-01 08:00:00', '10.20.30.1', 0, 0, 0),
+				(?, ?, 'zzpurge-in', '2026-11-01 08:00:00', '10.20.30.2', 0, 0, 0),
+				(?, ?, 'zzpurge-keep', '2026-11-01 08:00:00', '10.20.30.3', 0, 0, 0),
+				(?, ?, 'zzpurge-self', '2026-11-01 08:00:00', '10.20.30.4', 0, 0, 0)",
 			array($ids["dying"], $ids["other"], $ids["other"], $ids["dying"],
-				$ids["clean"], $ids["clean"]));
+				$ids["clean"], $ids["clean"], $ids["dying"], $ids["dying"]));
 
 		// two rows pointing at the purged account from either side, the relation from the
 		// purged account to a survivor, and one row that touches neither
@@ -265,6 +273,61 @@
 		return "DELETE FROM `$table` WHERE `$column` IN ($uid_list_str)";
 	}
 
+	function purge_mail_retention() : int
+	{
+		static $retention = null;
+		if ($retention !== null)
+		{
+			return $retention;
+		}
+
+		// lib/common.inc.php assigns at file scope, so including it from here would either keep
+		// its defaults out of the case's reach, or re-run the site config over the copy the
+		// runner already loaded. Read the one number back out of a process of its own.
+		$code = "chdir(" . var_export(BBS_DIR, true) . ");"
+			. "include " . var_export(BBS_ROOT . "/lib/common.inc.php", true) . ";"
+			. 'echo $BBS_user_msg_retention;';
+
+		$out = array();
+		exec(escapeshellarg(PHP_BINARY) . " -r " . escapeshellarg($code) . " 2>&1", $out);
+
+		$text = trim(implode("", $out));
+		assert_true(preg_match("/^[1-9][0-9]*$/", $text) == 1,
+			"the retention knob reads back as a day count, got: " . $text);
+
+		$retention = (int) $text;
+
+		return $retention;
+	}
+
+	// The sweep, taken out of the shipped file rather than restated, with only the retention knob
+	// filled in. Running the page's own text is what lets the matrix below say that a particular
+	// clause has teeth instead of only that the text is still there.
+	function purge_mail_sweep() : string
+	{
+		$src = purge_source();
+		$head = '"DELETE bbs_msg FROM bbs_msg';
+		$at = strpos($src, $head);
+		assert_true($at !== false, "the letter sweep is still built in manage/db_cleanup.php");
+
+		$end = strpos($src, '";', $at);
+		assert_true($end !== false, "and its literal still ends");
+
+		// the page's own text, so a clause removed from it changes what the matrix measures
+		$sql = substr($src, $at + 1, $end - $at - 1);
+
+		assert_contains('LEFT JOIN user_list AS sender', $sql, "a side is released when its account is gone");
+		assert_contains('LEFT JOIN user_list AS recipient', $sql, "on both sides of the letter");
+		assert_contains('$BBS_user_msg_retention', $sql, "the sweep is keyed on the retention knob");
+		assert_not_contains("bbs_msg.new", $sql, "whether a letter was read is not a claim, so it is not in the rule");
+
+		// it has to run after the purge, or an account this same pass deleted still looks live
+		$purge = strpos($src, 'foreach($user_db as $table => $columns)');
+		assert_true($purge !== false && $at > $purge, "and the sweep runs after the purge, not before it");
+
+		return str_replace('$BBS_user_msg_retention', (string) purge_mail_retention(), $sql);
+	}
+
 	function purge_case(callable $fn) : void
 	{
 		$db = purge_db();
@@ -305,7 +368,7 @@
 			assert_same(array(), array_intersect($purged, $excused),
 				"no column is both deleted and excused: " . implode(", ", array_intersect($purged, $excused)));
 
-			assert_same(16, count($purged), "the map covers sixteen references");
+			assert_same(15, count($purged), "the map covers fifteen references");
 
 			// The comparison has to be able to miss something for the green above to mean
 			// anything, so the map is parsed once with a table taken out
@@ -324,6 +387,14 @@
 			assert_same(array("UID"), $map["send_pass_log"], "and so is the password reset log");
 			assert_same(array("UID", "fUID"), $map["friend_list"],
 				"the friend relation is purged from both sides, because either side can name the account");
+
+			// The letter table is the one table the map must not carry: purging either side of
+			// a letter would erase mail the other side still lists in bbs/msg_read.php
+			assert_true(!isset($map["bbs_msg"]),
+				"bbs_msg is not purged by either of its account columns");
+
+			// the sweep itself: its text, its place after the purge, and each of its three clauses
+			purge_mail_sweep();
 
 			// Without the cast the loop hands an array to the statement and the column name
 			// becomes the word Array
@@ -391,15 +462,81 @@
 					WHERE UID = " . (int) $ids["other"] . " AND fUID = " . $dying)[0]["c"],
 					"a friendship seen from the other side is dropped too");
 
-				// The map covers bbs_msg by the recipient, recorded in PURGE_EXEMPT: what the
-				// account sent belongs to whoever received it
-				assert_same(1, purge_count($db, "bbs_msg", "fromUID", $dying),
-					"the message it sent stays with its recipient");
+				// bbs_msg is not in the map at all: a letter outlives whichever account goes,
+				// on either side of it, so all four seeded rows still stand here
+				assert_same(3, (int) purge_run($db, "SELECT count(*) AS c FROM bbs_msg
+					WHERE fromUID = $dying OR toUID = $dying")[0]["c"],
+					"the purge leaves every letter naming the account where it was");
+
+				// and the sweep leaves them too: nobody on either side put any of them in the trash
+				purge_run($db, purge_mail_sweep());
+
+				assert_same(3, (int) purge_run($db, "SELECT count(*) AS c FROM bbs_msg
+					WHERE fromUID = $dying OR toUID = $dying")[0]["c"],
+					"a letter whose readers are gone is still not the sweep's to take");
+				assert_same(1, (int) purge_run($db, "SELECT count(*) AS c FROM bbs_msg
+					WHERE content = 'zzpurge-keep'")[0]["c"],
+					"and the bystanders are untouched by both statements");
 
 				assert_same(0, purge_count($db, "user_list", "UID", $dying), "the account row itself is gone");
 				assert_same(1, purge_count($db, "user_list", "UID", $ids["other"]),
 					"while the account that only knew it is intact");
 				assert_same(1, purge_count($db, "user_list", "UID", $clean), "and so is the bystander");
+			});
+		},
+		// The whole release table. A side lets go of a letter by trashing it, or by no longer
+		// existing; the letter goes when both sides have let go and it is past the retention age.
+		// Read state is not part of it - an unread letter both parties threw away is gone either way.
+		"a letter goes only when each side has let go of it, and not one claim sooner" => function () {
+			purge_case(function (mysqli $db, array $ids) {
+				$retention = purge_mail_retention();
+				$aged = (int) $retention + 30;
+				$alive = $ids["other"];
+				$gone = $ids["dying"];
+
+				// tag => from, to, new, deleted, s_deleted, aged, kept
+				$table = array(
+					"both-trashed-read" => array($alive, $alive, 0, 1, 1, true, false),
+					"both-trashed-unread" => array($alive, $alive, 1, 1, 1, true, false),
+					"recipient-trashed-only" => array($alive, $alive, 0, 1, 0, true, true),
+					"sender-trashed-only" => array($alive, $alive, 0, 0, 1, true, true),
+					"neither-trashed" => array($alive, $alive, 0, 0, 0, true, true),
+					"both-trashed-inside-window" => array($alive, $alive, 0, 1, 1, false, true),
+					"recipient-gone-sender-trashed" => array($alive, $gone, 1, 0, 1, true, false),
+					"recipient-gone-sender-kept" => array($alive, $gone, 0, 0, 0, true, true),
+					"sender-gone-recipient-trashed" => array($gone, $alive, 1, 1, 0, true, false),
+					"sender-gone-recipient-kept" => array($gone, $alive, 0, 0, 0, true, true),
+					"both-gone-nobody-trashed" => array($gone, $gone, 1, 0, 0, true, false),
+				);
+
+				foreach ($table as $tag => $row)
+				{
+					list($from, $to, $new, $deleted, $s_deleted, $aged_row) = $row;
+					$days = $aged_row ? $aged : 1;
+
+					bbs_q_exec($db, "INSERT INTO bbs_msg(fromUID, toUID, content, send_dt, send_ip, new, deleted, s_deleted)
+							VALUES(?, ?, ?, SUBDATE(NOW(), INTERVAL $days DAY), '10.20.30.9', ?, ?, ?)",
+							array($from, $to, $tag, $new, $deleted, $s_deleted));
+					assert_same(1, (int) bbs_q_value($db, "SELECT COUNT(*) FROM bbs_msg WHERE content = ?", array($tag)),
+						"$tag is seeded, so the sweep below measures it");
+				}
+
+				// the accounts the "gone" rows name stop existing, which is what the purge does
+				bbs_q_exec($db, "DELETE FROM user_list WHERE UID = ?", array($gone));
+				assert_same(0, (int) bbs_q_value($db, "SELECT COUNT(*) FROM user_list WHERE UID = ?", array($gone)),
+					"the account some letters still name is gone");
+
+				purge_run($db, purge_mail_sweep());
+
+				foreach ($table as $tag => $row)
+				{
+					$left = (int) bbs_q_value($db, "SELECT COUNT(*) FROM bbs_msg WHERE content = ?", array($tag));
+					$want = $row[6] ? 1 : 0;
+
+					assert_same($want, $left, $row[6]
+						? "$tag keeps a claim or sits inside the window, so the sweep must leave it"
+						: "$tag is released by both sides and aged, so the sweep takes it");
+				}
 			});
 		},
 		// last, because it ends the transaction the cases above ran inside
@@ -414,9 +551,9 @@
 				assert_same($before, $after, "row count of $table is unchanged");
 			}
 
-			foreach (array("user_list", "user_pubinfo") as $table)
+			foreach (array("user_list" => "username", "user_pubinfo" => "email", "bbs_msg" => "content")
+				as $table => $column)
 			{
-				$column = ($table == "user_pubinfo" ? "email" : "username");
 				assert_same(0, (int) $db->query("SELECT COUNT(*) c FROM `$table` WHERE $column LIKE '" .
 					PURGE_MARK . "%'")->fetch_assoc()["c"], "no seeded row survived in $table");
 			}
