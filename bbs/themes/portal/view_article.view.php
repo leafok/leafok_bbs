@@ -14,6 +14,7 @@
 	$title = htmlspecialchars($result_set["data"]["title"], ENT_HTML401, 'UTF-8');
 
 	$css_file = get_theme_file('css/default');
+	$dl_icon = get_theme_file('images/dl');
 
 	echo <<<HTML
 	<html>
@@ -58,7 +59,9 @@
 	<center>
 	HTML;
 
-	include __DIR__ . "/../../../www/head.inc.php";
+	// the portal chrome lives with the theme, so this page does not need the /www
+	// submodule checked out to render
+	include __DIR__ . "/head.inc.php";
 
 	$title_f = split_line(htmlspecialchars($result_set["data"]["title"], ENT_HTML401, 'UTF-8'), "", 70, 2, "<br />");
 	$transship_info = ($article["transship"] ? "转载" : "原创");
@@ -78,7 +81,7 @@
 		$filename_h = htmlspecialchars($filename, ENT_HTML401, 'UTF-8');
 
 		$atta_list .= <<<HTML
-			<img src="../www/images/dl.gif"><a class="s2" href="../bbs/dl_file.php?aid={$attachment['aid']}" target="_target">{$filename_h}</a> ({$attachment["size"]}字节)
+			<img src="{$dl_icon}"><a class="s2" href="../bbs/dl_file.php?aid={$attachment['aid']}" target="_target">{$filename_h}</a> ({$attachment["size"]}字节)
 		HTML;
 
 		$ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
@@ -183,7 +186,7 @@
 	</table>
 	HTML;
 
-	include __DIR__ . "/../../../www/foot.inc.php";
+	include __DIR__ . "/foot.inc.php";
 
 	echo <<<HTML
 	</center>

@@ -36,4 +36,25 @@
 					basename($view) . " is directly servable (HTTP " . $res["status"] . ")");
 			}
 		},
+		// the portal arrived as a submodule, which puts a .git directory under a served path. The
+		// dot-file rule is written to match at any depth; this checks it does, and skips rather
+		// than passes when the submodule is not checked out here
+		"the portal repository stays unreachable over HTTP" => function () {
+			if (!is_dir(BBS_ROOT . "/www/.git"))
+			{
+				skip_test("the www submodule is not checked out here");
+			}
+
+			$root = dirname(BBS_TEST_BASE);
+			foreach (array("/www/.git/config", "/www/.git/HEAD", "/www/head.inc.php") as $path)
+			{
+				$res = bbs_http($root . $path);
+				if ($res === null)
+				{
+					skip_test("no response from " . $root);
+				}
+
+				assert_same(403, $res["status"], $path . " must not be readable over HTTP");
+			}
+		},
 	);
