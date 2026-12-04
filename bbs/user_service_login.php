@@ -170,20 +170,22 @@
 		}
 	}
 
+	// Every path that stores a temp password stores it hashed (user_service_reset_pass.php:165,
+	// user_service_reg.php:230) and a used one is cleared to '' again, so the column never holds
+	// the submitted text. Comparing against the clear value was a second, weaker way in.
 	$sql = "SELECT UID, username, p_login, verified, temp_password,
 			password = MD5(?) AS old_pass,
-			(temp_password = SHA2(?, 256) OR temp_password = ?) AS temp_pass
+			temp_password = SHA2(?, 256) AS temp_pass
 			FROM user_list WHERE username = ? AND
-			(password = MD5(?) OR password = SHA2(?, 256) OR
-			temp_password = SHA2(?, 256) OR temp_password = ?)
+			(password = MD5(?) OR password = SHA2(?, 256) OR temp_password = SHA2(?, 256))
 			AND enable FOR UPDATE";
 
-	// The seven credential placeholders repeat the submitted password in the
-	// old-hash, temp-hash and temp-clear-text tests, with the name in between
+	// The five credential placeholders repeat the submitted password in the old-hash, new-hash
+	// and temp-hash tests, with the name in between
 	try
 	{
-		$login_rows = bbs_q($db_conn, $sql, array($password, $password, $password, $username,
-			$password, $password, $password, $password));
+		$login_rows = bbs_q($db_conn, $sql, array($password, $password, $username,
+			$password, $password, $password));
 	}
 	catch (BbsDbError $e)
 	{

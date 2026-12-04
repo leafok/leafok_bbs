@@ -10,7 +10,9 @@
 	// these cases watch is the shape of the code, so that a value cannot move back
 	// into the text of a statement without the suite noticing.
 
-	const SI_DIRS = array("bbs", "lib", "manage", "scripts", "www", "gen_ex", "export_xml", "stat");
+	// The same directory list as fail_db_test.php: tracked sources only, because an ignored
+	// directory differs from machine to machine and the case would then measure the machine
+	const SI_DIRS = array("bbs", "lib", "manage", "scripts", "gen_ex", "export_xml", "stat");
 
 	// A double quoted string that carries SQL and then a quote with a variable
 	// directly behind it puts the value in a quoted position by building the text.

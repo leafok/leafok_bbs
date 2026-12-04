@@ -304,7 +304,9 @@
 			$hits = array();
 			$scanned = 0;
 
-			foreach (array("bbs", "lib", "manage", "scripts", "stat", "www", "export_xml", "gen_ex") as $dir)
+			// www/ is left out with the other ignored paths: a connection opened there is real, but
+			// it is not code this repository ships, so it cannot be pinned from a checkout
+			foreach (array("bbs", "lib", "manage", "scripts", "stat", "export_xml", "gen_ex") as $dir)
 			{
 				if (!is_dir(BBS_ROOT . "/" . $dir))
 				{

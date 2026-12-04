@@ -168,23 +168,22 @@
 	return array(
 		"the login SELECT keeps the credential and the name in their bound positions" => function () {
 			$sql = bound_shipped("bbs/user_service_login.php",
-				'array($password, $password, $password, $username,
-					$password, $password, $password, $password)',
+				'array($password, $password, $username,
+					$password, $password, $password)',
 				array(
 					"SELECT UID, username, p_login, verified, temp_password,",
 					"password = MD5(?) AS old_pass,",
-					"(temp_password = SHA2(?, 256) OR temp_password = ?) AS temp_pass",
+					"temp_password = SHA2(?, 256) AS temp_pass",
 					"FROM user_list WHERE username = ? AND",
-					"(password = MD5(?) OR password = SHA2(?, 256) OR",
-					"temp_password = SHA2(?, 256) OR temp_password = ?)",
+					"(password = MD5(?) OR password = SHA2(?, 256) OR temp_password = SHA2(?, 256))",
 					"AND enable FOR UPDATE",
 				));
 
 			bound_case(function (mysqli $db, array $seed) use ($sql) {
 				$hit = function (string $name, string $password) use ($db, $sql) : array
 				{
-					$rows = bbs_q($db, $sql, array($password, $password, $password, $name,
-						$password, $password, $password, $password));
+					$rows = bbs_q($db, $sql, array($password, $password, $name,
+						$password, $password, $password));
 
 					return (count($rows) == 0 ? array("none") : array(
 						"uid" => $rows[0]["UID"],
@@ -200,6 +199,19 @@
 				assert_same($found + array("old_pass" => "0", "temp_pass" => "1"),
 					$hit(BOUND_MARK, "tmp654321"), "the temp password selects the account");
 				assert_same(array("none"), $hit(BOUND_MARK, "nope12345"), "a wrong credential selects nobody");
+
+				// Nothing stores a temp password in the clear: user_service_reset_pass.php:165 and
+				// user_service_reg.php:230 hash it, login clears it back to '', and LBBS never reads
+				// the column at all. A row that somehow holds the submitted text has to be refused -
+				// the statement before this change signed that account straight in.
+				assert_same(1, bbs_q_exec($db, "UPDATE user_list SET temp_password = ? WHERE UID = ?",
+					array("tmp654321", $seed["uid"])), "the column set to a value no writer produces");
+				assert_same(array("none"), $hit(BOUND_MARK, "tmp654321"),
+					"clear text in temp_password matches nobody");
+				assert_same(1, bbs_q_exec($db, "UPDATE user_list SET temp_password = SHA2(?, 256) WHERE UID = ?",
+					array("tmp654321", $seed["uid"])), "stored the way the pages store it");
+				assert_same($found + array("old_pass" => "0", "temp_pass" => "1"),
+					$hit(BOUND_MARK, "tmp654321"), "the hashed temp credential selects the account again");
 
 				// Interpolated into the literal, both of these closed the quote and
 				// matched every row of user_list; the whitelist is what stops them

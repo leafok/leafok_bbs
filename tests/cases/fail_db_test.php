@@ -30,7 +30,10 @@
 		return $result;
 	}
 
-	const DT_DIRS = array("bbs", "lib", "manage", "scripts", "www", "gen_ex", "export_xml", "stat");
+	// Only directories the repository carries. www/ holds the legacy site, which is ignored
+	// rather than tracked, so a checkout does not have it and a case cannot say anything about
+	// files git has never seen
+	const DT_DIRS = array("bbs", "lib", "manage", "scripts", "gen_ex", "export_xml", "stat");
 
 	// The statements that read the driver error, with the line breaks flattened so a
 	// call wrapped over three lines is still one statement. Both spellings count: the
