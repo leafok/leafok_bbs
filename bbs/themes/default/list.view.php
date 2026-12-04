@@ -53,7 +53,7 @@
 
 		$top_right_info .= <<<HTML
 			欢迎回来&nbsp;<font color="blue">{$_SESSION["BBS_username"]}</font>
-			[<a class="s6" href="logout.php" onclick="return post_as_link('logout.php');">退出</a>]
+			[<a class="s6" href="logout.php">退出</a>]
 		HTML;
 	}
 
@@ -146,7 +146,6 @@
 	}
 	</style>
 
-	<script type="text/javascript" src="<?= get_theme_file('js/lml_assistant'); ?>"></script>
 	<script type="text/javascript">
 	function ch_page(page)
 	{
