@@ -101,3 +101,17 @@ function b_right(textArea)
 {
 	text_process(textArea, "", "[right]");
 }
+
+// A link that has to arrive as a POST: the pages that change something answer anything else
+// with 405, and the site stays a list of links rather than a row of buttons
+function post_as_link(target)
+{
+	var form = document.createElement("form");
+	form.method = "post";
+	form.action = target;
+
+	document.body.appendChild(form);
+	form.submit();
+
+	return false;
+}

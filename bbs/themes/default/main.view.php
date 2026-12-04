@@ -17,6 +17,7 @@ TR.t1
 	background-color: #f0f5f5;
 }
 </style>
+<script type="text/javascript" src="<?= get_theme_file('js/lml_assistant'); ?>"></script>
 <script type="text/javascript">
 cur_cid=0;
 
@@ -65,7 +66,7 @@ window.addEventListener("load", () => {
 <?php
 		}
 ?>
-    	[<a class="s6" href="logout.php">退出</a>]
+    	[<a class="s6" href="logout.php" onclick="return post_as_link('logout.php');">退出</a>]
 <?php
 	}
 ?>
