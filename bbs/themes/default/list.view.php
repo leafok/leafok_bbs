@@ -34,6 +34,7 @@
 	$section_scope = ($result_set["data"]["ex"] ? "文摘区" : "讨论区");
 
 	$css_file = get_theme_file('css/default');
+	$js_file = get_theme_file('js/lml_assistant');
 
 	$top_right_info = "";
 	if ($_SESSION["BBS_uid"] == 0)
@@ -146,7 +147,7 @@
 	}
 	</style>
 
-	<script type="text/javascript" src="<?= get_theme_file('js/lml_assistant'); ?>"></script>
+	<script type="text/javascript" src="{$js_file}"></script>
 	<script type="text/javascript">
 	function ch_page(page)
 	{
