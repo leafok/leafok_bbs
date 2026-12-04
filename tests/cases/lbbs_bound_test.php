@@ -499,14 +499,25 @@
 		"the mail list names a counterpart whose account was purged" => function () {
 			// the whole list statement as one needle: its parts occur in the two count queries too,
 			// and an assertion that any of them matches somewhere in the file proves nothing
-			$statement = "IFNULL(nickname, '（已注销用户）') AS nickname FROM bbs_msg LEFT JOIN user_pubinfo ON \" ."
-				. ' ($sent ? "toUID" : "fromUID") . " = user_pubinfo.UID WHERE " .'
+			// the fallback wording is user-visible copy, so it is read out of the page rather than
+			// restated here: what this case pins is that a fallback exists and is applied on both
+			// sides of the join, not which phrase the site happens to use for it
+			$src = bound_source("bbs/msg_read.php");
+			assert_true(preg_match('/IFNULL\(nickname, \'([^\']+)\'\) AS nickname FROM bbs_msg LEFT JOIN user_pubinfo ON/',
+				$src, $fallback) == 1, "the mail list falls back when the counterpart has no row");
+
+			$gone_name = $fallback[1];
+			assert_true($gone_name !== "", "and the fallback is a name, not an empty column");
+
+			// the rest of the statement, as one needle: its parts occur in the two count queries
+			// too, and an assertion that a fragment matches somewhere in the file proves nothing
+			$statement = $fallback[0] . ' " . ($sent ? "toUID" : "fromUID") . " = user_pubinfo.UID WHERE " .'
 				. ' ($sent ? "fromUID" : "toUID") . " = " . $_SESSION["BBS_uid"] . " AND "'
 				. ' . ($sent ? "s_deleted" : "deleted") . " = 0 ORDER BY MID DESC LIMIT "';
-			assert_contains($statement, bound_source("bbs/msg_read.php"),
+			assert_contains($statement, $src,
 				"the list falls back when the counterpart has no row, and still joins and filters by the viewer's side");
 
-			bound_case(function (mysqli $db, array $seed) {
+			bound_case(function (mysqli $db, array $seed) use ($gone_name) {
 				bbs_q_exec($db, "INSERT INTO user_list(username, password, temp_password, enable, verified, p_login)
 						VALUES('zzbindgone', MD5('pw123456'), '', 1, 1, 1)", array());
 				$gone = (int) $db->insert_id;
@@ -532,21 +543,21 @@
 					return bbs_q_one($db, $sql, array($seed["uid"]));
 				};
 
-				$inbox = "SELECT bbs_msg.*, IFNULL(nickname, '（已注销用户）') AS nickname
+				$inbox = "SELECT bbs_msg.*, IFNULL(nickname, '$gone_name') AS nickname
 						FROM bbs_msg LEFT JOIN user_pubinfo ON fromUID = user_pubinfo.UID
 						WHERE toUID = ? AND content = 'zzbind-inbox' AND deleted = 0";
-				$sent = "SELECT bbs_msg.*, IFNULL(nickname, '（已注销用户）') AS nickname
+				$sent = "SELECT bbs_msg.*, IFNULL(nickname, '$gone_name') AS nickname
 						FROM bbs_msg LEFT JOIN user_pubinfo ON toUID = user_pubinfo.UID
 						WHERE fromUID = ? AND content = 'zzbind-sent' AND s_deleted = 0";
-				$mine = "SELECT bbs_msg.*, IFNULL(nickname, '（已注销用户）') AS nickname
+				$mine = "SELECT bbs_msg.*, IFNULL(nickname, '$gone_name') AS nickname
 						FROM bbs_msg LEFT JOIN user_pubinfo ON toUID = user_pubinfo.UID
 						WHERE fromUID = ? AND content = 'zzbind-self' AND s_deleted = 0";
 
 				$row = $read($inbox);
-				assert_same('（已注销用户）', $row["nickname"], "a letter from a purged account says so");
+				assert_same($gone_name, $row["nickname"], "a letter from a purged account says so");
 				assert_same((string) $gone, $row["fromUID"], "and it still carries the id it came from");
 
-				assert_same('（已注销用户）', $read($sent)["nickname"],
+				assert_same($gone_name, $read($sent)["nickname"],
 					"a letter sent to a purged account says so in the 已发送 view");
 
 				assert_same('zzbind-live', $read($mine)["nickname"],
