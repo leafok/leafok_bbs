@@ -56,23 +56,35 @@
 		},
 		"gen_ex render mode emits the static article page" => function () {
 			$aid = getenv("BBS_TEST_GENEX_AID");
+			$atta = "";
+
 			if ($aid === false || $aid === "")
 			{
 				// Read-only lookup of a candidate article; anything unexpected
 				// (database down, no excerpt yet) turns into a skip so the suite
 				// stays usable offline.
+				//
+				// The candidate is picked by property rather than by recency: an excerpt that
+				// still has a live attachment is the only kind that walks the copy path below,
+				// and "newest" would let an unrelated post silently change what this case
+				// measures from one day to the next.
 				$code = 'chdir(' . var_export(BBS_DIR, true) . '); ' .
 					'require ' . var_export(BBS_ROOT . "/lib/db_open.inc.php", true) . '; ' .
-					'$rs = mysqli_query($db_conn, "SELECT AID FROM bbs WHERE excerption = 1 AND visible = 1 ORDER BY AID DESC LIMIT 1"); ' .
+					'$rs = mysqli_query($db_conn, "SELECT bbs.AID, MIN(u.AID) FROM bbs ' .
+					'INNER JOIN upload_file u ON u.ref_AID = bbs.AID AND u.deleted = 0 AND u.check ' .
+					'WHERE bbs.excerption = 1 AND bbs.visible = 1 GROUP BY bbs.AID ' .
+					'ORDER BY bbs.AID DESC LIMIT 1"); ' .
 					'$row = $rs ? mysqli_fetch_row($rs) : null; ' .
-					'echo $row ? intval($row[0]) : "NONE";';
+					'echo $row ? intval($row[0]) . ":" . intval($row[1]) : "NONE";';
 
 				$res = genex_php(array("-r", $code), BBS_DIR);
-				$aid = trim($res["stdout"]);
-				if ($res["status"] !== 0 || preg_match('/^\d+$/', $aid) !== 1)
+				$found = trim($res["stdout"]);
+				if ($res["status"] !== 0 || preg_match('/^\d+:\d+$/', $found) !== 1)
 				{
-					skip_test("no excerpt article available (set BBS_TEST_GENEX_AID to pin one)");
+					skip_test("no excerpt article with a live attachment (set BBS_TEST_GENEX_AID to pin one)");
 				}
+
+				list($aid, $atta) = explode(":", $found);
 			}
 			else
 			{
@@ -81,17 +93,26 @@
 
 			$res = genex_php(array(BBS_ROOT . "/bbs/view_article.php", "gen_ex", $aid), BBS_DIR);
 
-			assert_same(0, $res["status"], "gen_ex renderer must exit cleanly");
-			assert_contains("<html>", $res["stdout"], "rendered page must be complete HTML");
-			assert_contains("<title>", $res["stdout"], "rendered page must carry a title");
-			assert_contains("<base href=\"/gen_ex/", $res["stdout"], "gen_ex theme must set the static base href");
-			assert_contains("article.css", $res["stdout"], "gen_ex theme must link its stylesheet");
-			assert_contains("精华区", $res["stdout"], "rendered page must carry the excerpt navigation");
+			assert_same(0, $res["status"], "gen_ex renderer must exit cleanly for article $aid");
+			assert_contains("<html>", $res["stdout"], "rendered page must be complete HTML ($aid)");
+			assert_contains("<title>", $res["stdout"], "rendered page must carry a title ($aid)");
+			assert_contains("<base href=\"/gen_ex/", $res["stdout"], "gen_ex theme must set the static base href ($aid)");
+			assert_contains("article.css", $res["stdout"], "gen_ex theme must link its stylesheet ($aid)");
+			assert_contains("精华区", $res["stdout"], "rendered page must carry the excerpt navigation ($aid)");
 
 			foreach (array("Warning:", "Deprecated:", "Fatal error", "mysqli") as $marker)
 			{
-				assert_not_contains($marker, $res["stdout"], "rendered page must not contain $marker");
-				assert_not_contains($marker, $res["stderr"], "stderr must not contain $marker");
+				assert_not_contains($marker, $res["stdout"], "rendered page must not contain $marker ($aid)");
+				assert_not_contains($marker, $res["stderr"], "stderr must not contain $marker ($aid)");
+			}
+
+			// the generated page is a file that stays on the site until the next rebuild, so an
+			// unavailable attachment has to be reported to the batch log instead of printed into
+			// it; this holds whenever the copy cannot happen for the account running the tests
+			if ($atta !== "" && !is_writable(BBS_ROOT . "/gen_ex/attachment"))
+			{
+				assert_contains("gen_ex: attachment $atta of article $aid", $res["stderr"],
+					"an attachment that cannot be carried is logged, not printed");
 			}
 		},
 	);

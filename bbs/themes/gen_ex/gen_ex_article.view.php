@@ -136,8 +136,18 @@
 			$filename_h = htmlspecialchars($filename, ENT_HTML401, 'UTF-8');
 			$ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
 
-			if (!copy("../bbs/upload/" . $attachment["aid"], "../gen_ex/attachment/" . $attachment["aid"] . ".$ext"))
+			// Either side of the copy can be unavailable: the stored file goes when the uploader
+			// deletes it, and the static tree is written by whichever account runs the batch.
+			// Asking first keeps copy()'s warning out of the generated page, which is a file, not a
+			// request, so anything printed here stays on the site until the next rebuild.
+			$atta_source = "../bbs/upload/" . $attachment["aid"];
+			$atta_target_dir = "../gen_ex/attachment";
+
+			if (!is_file($atta_source) || !is_dir($atta_target_dir) || !is_writable($atta_target_dir) ||
+				!copy($atta_source, $atta_target_dir . "/" . $attachment["aid"] . "." . $ext))
 			{
+				error_log("gen_ex: attachment " . $attachment["aid"] . " of article " . $article["aid"] .
+					" could not be carried to the static page");
 				continue;
 			}
 
