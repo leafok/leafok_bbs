@@ -96,22 +96,76 @@
 				"the portal stylesheet carries the narrow-screen block too");
 		},
 
-		// the point of doing this in one place instead of 25 views
+		// the point of doing this in one place instead of 25 views. Which pages answer 200, which
+		// sections exist and which articles are readable anonymously belongs to the deployment,
+		// so those are discovered here rather than copied from one database - an id that only
+		// exists on the development box turns into a skip, not a failure
 		"every page a visitor reaches without logging in carries one tag" => function () {
-			$pages = array("main.php", "index.php", "list.php?sid=4", "view_article.php?id=472142",
-				"facelist.php");
+			$pages = array();
 
-			foreach ($pages as $page)
+			$res = bbs_get("main.php");
+			if ($res["status"] == 200 && str_contains($res["body"], "<html"))
+			{
+				$pages["main.php"] = $res["body"];
+
+				$found = array();
+				if (preg_match('/list\.php\?sid=(\d+)/', $res["body"], $found))
+				{
+					$list = "list.php?sid=" . $found[1];
+					$res = bbs_get($list);
+					if ($res["status"] == 200 && str_contains($res["body"], "<html"))
+					{
+						$pages[$list] = $res["body"];
+					}
+				}
+			}
+
+			foreach (array("index.php", "facelist.php") as $page)
 			{
 				$res = bbs_get($page);
-				if ($res["status"] != 200)
+				if ($res["status"] == 200 && str_contains($res["body"], "<html"))
 				{
-					skip_test("$page answered " . $res["status"]);
+					$pages[$page] = $res["body"];
 				}
-
-				assert_contains("<html", $res["body"], "$page is a page");
-				assert_same(1, substr_count($res["body"], MC_META), "$page carries exactly one viewport tag");
 			}
+
+			if (!count($pages))
+			{
+				skip_test("no anonymous page of this deployment answered as html");
+			}
+
+			foreach ($pages as $page => $body)
+			{
+				assert_same(1, substr_count($body, MC_META), "$page carries exactly one viewport tag");
+			}
+		},
+
+		// the article page is where the theme filter matters most (it is the busiest page), but
+		// whether an anonymous reader may open one is a site configuration, not a code fact
+		"a linked article carries the tag" => function () {
+			$res = bbs_get("main.php");
+			$found = array();
+			if (!preg_match('/list\.php\?sid=(\d+)/', $res["body"], $found))
+			{
+				skip_test("main.php lists no section for an anonymous visitor");
+			}
+
+			$res = bbs_get("list.php?sid=" . $found[1]);
+			if (!preg_match('/view_article\.php\?id=(\d+)/', $res["body"], $found))
+			{
+				skip_test("the section list links no article for an anonymous visitor");
+			}
+
+			$article = "view_article.php?id=" . $found[1];
+			$res = bbs_get($article);
+
+			// an unreadable article answers with the json envelope at 200, so the body decides
+			if (!str_contains($res["body"], "<html"))
+			{
+				skip_test("$article is not rendered as a page for an anonymous visitor");
+			}
+
+			assert_same(1, substr_count($res["body"], MC_META), "$article carries exactly one viewport tag");
 		},
 
 		// a media query is only worth having if desktop widths never enter it
