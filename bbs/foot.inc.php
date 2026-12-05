@@ -3,6 +3,13 @@
 	<p align="center">
 	HTML;
 
+	// which layout this page is being read in, and the link to the other one
+	$theme_links = theme_switch_links();
+
+	echo <<<HTML
+		| {$theme_links}
+	HTML;
+
 	if ($_SESSION["BBS_uid"]>0)
 	{
 		echo <<<HTML

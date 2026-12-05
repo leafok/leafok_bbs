@@ -157,6 +157,80 @@ if (!defined("_BBS_THEME_INIT_"))
 		return theme_asset_version("../bbs/themes/" . $source . "/" . $name, filemtime($file));
 	}
 
+	// Which page a switch link points at: this request, with the theme parameter replaced rather
+	// than appended, so walking back and forth does not accumulate duplicates. Anything that is
+	// not a path on this host is refused - REQUEST_URI is what the client sent, and a value
+	// starting with two slashes would be read by the browser as a different site.
+	function theme_switch_href(string $target) : string
+	{
+		$uri = (string) ($_SERVER["REQUEST_URI"] ?? "");
+
+		if (strncmp($uri, "/", 1) != 0 || strncmp($uri, "//", 2) == 0)
+		{
+			return "";
+		}
+
+		$hash = "";
+		$at = strpos($uri, "#");
+		if ($at !== false)
+		{
+			$hash = substr($uri, $at);
+			$uri = substr($uri, 0, $at);
+		}
+
+		$path = $uri;
+		$parts = array();
+
+		$at = strpos($uri, "?");
+		if ($at !== false)
+		{
+			$path = substr($uri, 0, $at);
+
+			foreach (explode("&", substr($uri, $at + 1)) as $pair)
+			{
+				if ($pair != "" && strncmp($pair, "theme=", 6) != 0 && $pair != "theme")
+				{
+					array_push($parts, $pair);
+				}
+			}
+		}
+
+		array_push($parts, "theme=" . rawurlencode($target));
+
+		return $path . "?" . implode("&", $parts) . $hash;
+	}
+
+	// The footer line that offers both layouts. The one in use is plain text so the reader can
+	// see where they are, and the other is a link that keeps them on the same page.
+	function theme_switch_links() : string
+	{
+		global $_SESSION;
+
+		$current = (isset($_SESSION["BBS_theme_name"]) && $_SESSION["BBS_theme_name"] != "") ?
+			$_SESSION["BBS_theme_name"] : "default";
+
+		$labels = array("default" => "桌面版", "mobile" => "移动版");
+		$parts = array();
+
+		foreach ($labels as $theme => $label)
+		{
+			$href = theme_switch_href($theme);
+
+			// the layout in use is not a link: it keeps the same class as its neighbours so it
+			// matches them, and a span because there is nowhere to go
+			if ($theme == $current || $href == "")
+			{
+				array_push($parts, '<span class="s4">' . $label . '</span>');
+				continue;
+			}
+
+			array_push($parts, '<a class="s4" href="' .
+				htmlspecialchars($href, ENT_QUOTES | ENT_HTML401, 'UTF-8') . '">' . $label . '</a>');
+		}
+
+		return implode(" | ", $parts);
+	}
+
 	// The query belongs to the url, not to the file: the browser keys its cache on the url, so
 	// an asset that changed on disk arrives under a name it has never cached, while an
 	// unchanged one still hits the copy it holds. Only assets take this path - a view is

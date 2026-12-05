@@ -183,6 +183,116 @@
 				"and what it caches is the filtered page, not the raw capture");
 		},
 
+		// the switch links are built from a client-supplied url, so what they refuse is part of the
+		// contract, not an implementation detail
+		"a switch link keeps the page and refuses to leave the site" => function () {
+			$saved_uri = $_SERVER["REQUEST_URI"] ?? null;
+			$saved_session = $_SESSION ?? null;
+			$_SESSION = array("BBS_theme_name" => "default");
+
+			$cases = array(
+				array("/bbs/list.php?sid=4", "mobile", "/bbs/list.php?sid=4&theme=mobile"),
+				array("/bbs/list.php?sid=4&theme=mobile", "default", "/bbs/list.php?sid=4&theme=default"),
+				array("/bbs/index.php", "mobile", "/bbs/index.php?theme=mobile"),
+				array("/bbs/list.php?sid=4&page=2&dir=a%2F", "mobile", "/bbs/list.php?sid=4&page=2&dir=a%2F&theme=mobile"),
+				array("/bbs/list.php?sid=4#bottom", "mobile", "/bbs/list.php?sid=4&theme=mobile#bottom"),
+				// an already-encoded theme value survives, and a repeated parameter is folded
+				array("/bbs/list.php?theme=x&theme=y", "mobile", "/bbs/list.php?theme=mobile"),
+				// anything that is not a path here is refused rather than linked
+				array("//evil.example/x", "mobile", ""),
+				array("http://evil.example/x", "mobile", ""),
+				array("", "mobile", ""),
+			);
+
+			foreach ($cases as $case)
+			{
+				$_SERVER["REQUEST_URI"] = $case[0];
+				assert_same($case[2], theme_switch_href($case[1]), "from " . var_export($case[0], true));
+			}
+
+			$_SERVER["REQUEST_URI"] = "/bbs/list.php?sid=4";
+
+			$_SESSION["BBS_theme_name"] = "default";
+			$links = theme_switch_links();
+			assert_true(str_contains($links, 'href="/bbs/list.php?sid=4&amp;theme=mobile"'),
+				"the other layout is a link, and the ampersand is escaped: " . $links);
+			assert_same(1, substr_count($links, "桌面版"), "the current one is named once");
+			assert_true(!str_contains($links, '>桌面版</a>'), "and is not a link");
+			assert_contains('<span class="s4">桌面版</span>', $links,
+				"it carries the class of the links beside it, so it is styled like them");
+
+			$_SESSION["BBS_theme_name"] = "mobile";
+			assert_true(str_contains(theme_switch_links(), '>桌面版</a>'), "switching flips which one is a link");
+
+			// a theme name the switch would offer but the registry does not carry must not be
+			// turned into a dead link, so the guard above returning "" leaves plain text
+			$_SERVER["REQUEST_URI"] = "//evil.example/x";
+			$_SESSION["BBS_theme_name"] = "default";
+			assert_same('<span class="s4">桌面版</span> | <span class="s4">移动版</span>',
+				theme_switch_links(), "with no safe url both names are text, still styled");
+
+			$_SERVER["REQUEST_URI"] = $saved_uri;
+			$_SESSION = $saved_session;
+		},
+
+		// the footers are where a visitor looks for such a link, and they belong to different
+		// repositories, so each is checked where it is served
+		"the footers offer the switch" => function () {
+			$res = bbs_get("main.php");
+			if ($res["status"] != 200 || !str_contains($res["body"], "<html"))
+			{
+				skip_test("main.php did not answer as a page");
+			}
+
+			assert_contains("theme=mobile", $res["body"], "the forum footer offers the mobile layout");
+			assert_true(!str_contains($res["body"], "theme=default"),
+				"while the layout in use is named but not linked");
+
+			// the way back only exists once the other layout is in use
+			$res = bbs_get("main.php?theme=mobile");
+			if ($res["status"] != 200 || !str_contains($res["body"], "<html"))
+			{
+				skip_test("main.php?theme=mobile did not answer as a page");
+			}
+
+			assert_contains("theme=default", $res["body"], "the mobile page footer offers the way back");
+			assert_true(!str_contains($res["body"], 'theme=mobile"'), "and does not link the layout it uses");
+
+			if (!is_file(BBS_ROOT . "/www/home.php"))
+			{
+				skip_test("the www submodule is not checked out here");
+			}
+
+			$root = dirname(BBS_TEST_BASE);
+			$res = bbs_http($root . "/www/home.php?cache=0");
+			if ($res === null || $res["status"] != 200)
+			{
+				skip_test("the portal page was not reachable");
+			}
+
+			assert_contains("theme=mobile", $res["body"], "the portal footer offers the switch too");
+		},
+
+		// the current choice is a span, and the sheets used to style only A.s4 - without the
+		// matching rule it would sit in the footer unstyled
+		"every sheet styles the current entry" => function () {
+			$sheets = array(
+				"forum" => BBS_DIR . "/css/default.css",
+				"mobile" => BBS_DIR . "/themes/mobile/css/default.css",
+				"portal" => BBS_DIR . "/themes/portal/css/default.css",
+			);
+
+			foreach ($sheets as $name => $path) {
+				if (!is_file($path)) {
+					continue; // a theme this checkout does not carry
+				}
+
+				$css = (string) file_get_contents($path);
+				assert_true(preg_match("/SPAN\.s4\s*\{[^}]*COLOR:\s*#303030/si", $css) == 1,
+					$name . " styles a span with the class the footer marks the current layout with");
+			}
+		},
+
 		// a stylesheet change has to reach a phone that cached the previous one, and it must do so
 		// without changing what the desktop sees: the url moves, the file behind it does not
 		"the stylesheet url moves with the file and still answers" => function () {

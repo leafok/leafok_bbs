@@ -28,3 +28,13 @@ TR.title_bar_6 { color: white; background-color: #FF8d62;  height: 25px; }
 	input[size], textarea { max-width: 100%; }
 	body { -webkit-text-size-adjust: 100%; }
 }
+
+/* the footer marks the layout in use with the same class as the links around it, on a span
+   because it goes nowhere; the rules above are written for A.sN only, so without this the
+   current choice sits in the row unstyled */
+SPAN.s4
+{
+	COLOR: #303030;
+	FONT-SIZE: 16px;
+	FONT-FAMILY: 楷体;
+}

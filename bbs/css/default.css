@@ -129,6 +129,16 @@ A.s10
 	COLOR: #303030;
 	TEXT-DECORATION: none
 }
+/* the footer marks the layout in use with the same class as the links around it, on a span
+   because it goes nowhere; the rules above are written for A.sN only, so without this the
+   current choice sits in the row unstyled */
+SPAN.s4
+{
+	COLOR: #303030;
+	FONT-SIZE: 16px;
+	FONT-FAMILY: 楷体;
+}
+
 
 /* Phones and narrow windows, and only there: nothing in this block applies at a desktop width,
    so the rendered page above stays as it was.
