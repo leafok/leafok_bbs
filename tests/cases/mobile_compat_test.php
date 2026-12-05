@@ -137,6 +137,52 @@
 			assert_not_contains("<!DOCTYPE", $feed["body"], "and no doctype is mixed into it");
 		},
 
+		// a page that captures its own output has to install the theme filter BEFORE the capture:
+		// ob_get_clean() ends the innermost buffer by discarding it, and a discarded buffer never
+		// runs its callback - which is how statistics.php served a page with neither doctype nor
+		// viewport even though the generator loads the theme layer
+		"capturing a page does not swallow the theme filter" => function () {
+			$theme = var_export(BBS_DIR . "/theme.inc.php", true);
+			$page = '"<html>\\n<head>\\n<meta http-equiv=\\"Content-Type\\" content=\\"text/html; charset=UTF-8\\">\\n</head>\\n</html>\\n"';
+
+			$wrong = 'ob_start(); include ' . $theme . '; echo ' . $page . '; $b = ob_get_clean(); fwrite(STDOUT, substr($b, 0, 15));';
+			$right = 'include ' . $theme . '; ob_start(); echo ' . $page . '; $b = theme_page_filter(ob_get_clean()); fwrite(STDOUT, substr($b, 0, 15));';
+
+			foreach (array("wrong" => $wrong, "right" => $right) as $name => $code)
+			{
+				$out = array();
+				exec(escapeshellarg(PHP_BINARY) . " -r " . escapeshellarg($code) . " 2>&1", $out);
+				$head = implode("", $out);
+
+				if ($name == "wrong")
+				{
+					// exec hands back lines, so compare what survives the split
+					assert_true(str_starts_with($head, "<html>"),
+						"capturing the buffer that carries the filter loses it (the bug this case guards): " . $head);
+					assert_true(!str_contains($head, "DOCTYPE"), "and nothing is prepended in that order");
+				}
+				else
+				{
+					assert_true(str_starts_with($head, "<!DOCTYPE html>"),
+						"filtering what was captured keeps it: " . $head);
+				}
+			}
+
+			$src = (string) file_get_contents(BBS_DIR . "/statistics.php");
+			$theme_at = strpos($src, 'require_once __DIR__ . "/theme.inc.php"');
+			$capture_at = strpos($src, "ob_start();");
+			// the capture begins inside this branch, so the layer has to be loaded before it: a
+			// require placed within the branch would sit above ob_start() yet still be swallowed
+			$branch_at = strpos($src, 'if ($buffer == false)');
+
+			assert_true($theme_at !== false, "statistics.php loads the theme layer itself");
+			assert_true($capture_at !== false && $branch_at !== false, "and it still captures the generator");
+			assert_true($theme_at < $branch_at, "the layer is installed outside the capturing branch");
+			assert_true($theme_at < $capture_at, "and therefore before the capture begins");
+			assert_contains("= theme_page_filter(ob_get_clean())", $src,
+				"and what it caches is the filtered page, not the raw capture");
+		},
+
 		// a stylesheet change has to reach a phone that cached the previous one, and it must do so
 		// without changing what the desktop sees: the url moves, the file behind it does not
 		"the stylesheet url moves with the file and still answers" => function () {

@@ -1,5 +1,10 @@
 <?php
 	require_once __DIR__ . "/session_init.inc.php";
+	// The page fixes (doctype, viewport) are installed by the theme layer as an output buffer, and
+	// that has to be in place before this file starts buffering of its own: ob_get_clean() closes
+	// the innermost buffer, and a buffer closed that way never runs its callback, so capturing the
+	// generator below would otherwise discard the theme filter along with the buffer.
+	require_once __DIR__ . "/theme.inc.php";
 
 	force_login();
 
@@ -20,8 +25,9 @@
 
 		include __DIR__ . "/stat_gen.inc.php";
 
-		$buffer = ob_get_clean();
+		$buffer = theme_page_filter(ob_get_clean());
 
+		// what is stored is what gets served, so a page read from this file needs no second pass
 		file_put_contents($cache_path, $buffer);
 	}
 
