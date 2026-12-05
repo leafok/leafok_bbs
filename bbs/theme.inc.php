@@ -117,41 +117,58 @@ if (!defined("_BBS_THEME_INIT_"))
 		return $url . "?v=" . $stamp;
 	}
 
-	// A phone lays a page out at a desktop width unless the document says otherwise. Every view
-	// opens its own <head>, so the tag is added on the way out here rather than written into
-	// each of them: what reaches this filter is a finished page.
+	// Two things are added to a finished page on the way out, in one place rather than in each of
+	// the twenty-nine views that produce them:
 	//
-	// Anything that is not a page - the JSON envelope the service endpoints answer with, the xml
-	// views' feeds, an empty body from a redirect - is returned untouched, and a view that grew
-	// its own tag keeps that one instead of getting a second.
+	// - a doctype, because without one every browser renders these pages in quirks mode, where the
+	//   box model and the image baselines differ from what a phone's layout engine assumes;
+	// - a viewport, because a phone otherwise lays the page out at a desktop width and the
+	//   narrow-screen rules in the stylesheet never get a chance to apply.
+	//
+	// Only a body that begins as a document qualifies - at <html>, or at a doctype a view already
+	// chose to declare: the xml theme emits a feed, the service endpoints emit a json envelope, a
+	// redirect emits nothing, and a cached fragment starts at a table row. None of them may gain
+	// either line.
 	function theme_page_filter(string $page) : string
 	{
 		$meta = '<meta name="viewport" content="width=device-width, initial-scale=1">';
 
-		if (stripos($page, "<html") === false || stripos($page, $meta) !== false)
+		$head = ltrim($page, " \t\r\n\x0B\x0C");
+
+		if (strncasecmp($head, "<html", 5) != 0)
 		{
-			return $page;
+			// a view that declared a doctype is still a page, and still needs the viewport line
+			if (strncasecmp($head, "<!doctype", 9) != 0)
+			{
+				return $page;
+			}
+		}
+		else
+		{
+			$head = "<!DOCTYPE html>\n" . $head;
 		}
 
-		// The charset meta is the one line every view prints before anything else in its head
-		foreach (array('charset=UTF-8">', 'charset=utf-8">') as $anchor)
+		if (stripos($head, $meta) === false)
 		{
-			$at = stripos($page, $anchor);
-			if ($at !== false)
+			// the charset meta is the one line every view prints before anything else in its head
+			$at = stripos($head, 'charset=UTF-8">');
+			if ($at === false)
 			{
-				$at += strlen($anchor);
-				return substr($page, 0, $at) . "\n" . $meta . substr($page, $at);
+				$at = stripos($head, "<head>");
+				$at = $at === false ? -1 : $at + strlen("<head>");
+			}
+			else
+			{
+				$at += strlen('charset=UTF-8">');
+			}
+
+			if ($at >= 0)
+			{
+				$head = substr($head, 0, $at) . "\n" . $meta . substr($head, $at);
 			}
 		}
 
-		$at = stripos($page, "<head>");
-		if ($at !== false)
-		{
-			$at += strlen("<head>");
-			return substr($page, 0, $at) . "\n" . $meta . substr($page, $at);
-		}
-
-		return $page;
+		return $head;
 	}
 
 	ob_start("theme_page_filter");

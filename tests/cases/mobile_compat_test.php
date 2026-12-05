@@ -50,6 +50,91 @@
 
 			$twice = theme_page_filter(theme_page_filter($page));
 			assert_same(1, substr_count($twice, MC_META), "and a page filtered twice is not tagged twice");
+			assert_same(1, substr_count($twice, "<!DOCTYPE"), "nor doctyped twice");
+		},
+
+		// without a doctype every one of these pages renders in quirks mode, where the box model
+		// and the image baselines differ from what a phone assumes; the switch is measured, not
+		// assumed, so the line has to arrive before the document and nowhere else
+		"the doctype is added to documents and to nothing else" => function () {
+			$page = "<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n</head>\n</html>\n";
+			$got = theme_page_filter($page);
+
+			assert_same("<!DOCTYPE html>", substr($got, 0, 15), "the doctype is the first thing a page sends");
+			assert_same(1, substr_count($got, "<!DOCTYPE"), "exactly once");
+			assert_true(strpos($got, "<html") > 0, "and it precedes the root element");
+
+			// a page that starts after a blank line, which is what a view's closing tag emits
+			$leading = "\n\r\n<html><head><title>x</title></head></html>";
+			assert_same("<!DOCTYPE html>", substr(theme_page_filter($leading), 0, 15),
+				"leading whitespace before the root element does not hide it");
+
+			// the feed text is built in two parts, because a question-mark close sequence would
+			// end this php block even inside a comment
+			$xml = "<?xml version=\"1.0\" encoding=\"UTF-8\" ?" . ">\n" .
+				"<?xml-stylesheet type='text/xsl' href='1.xsl' ?" . ">\n<Topic/>\n";
+
+			assert_same($xml, theme_page_filter($xml),
+				"the xml theme emits a feed, and a doctype there would break the transform");
+
+			// the gate is about where the body starts, not whether the string appears: something
+			// that merely carries a document later - a fragment, a debug line, a stored page with a
+			// comment ahead of it - is not ours to rewrite
+			$prefixed = "<!-- cached fragment --><html><head><title>x</title></head></html>";
+			assert_same($prefixed, theme_page_filter($prefixed),
+				"a body that does not begin as a document is left exactly as it was");
+
+			// a view that declared its own doctype is still a page: it keeps its declaration and
+			// still needs the viewport line, which an earlier version of the gate rejected
+			$own = "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01//EN\">\n" .
+				"<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n</head>\n</html>\n";
+			$got_own = theme_page_filter($own);
+
+			assert_same(1, substr_count($got_own, "!DOCTYPE"), "its own doctype is not doubled");
+			assert_same("<!DOCTYPE HTML PUBLIC", substr($got_own, 0, 21), "and it stays the first line");
+			assert_same(1, substr_count($got_own, MC_META), "but the page still gains the viewport once");
+		},
+
+		"the served pages and feed are typed the right way round" => function () {
+			$res = bbs_get("index.php");
+			if (!str_contains($res["body"], "<html"))
+			{
+				skip_test("index.php did not answer as a page");
+			}
+			assert_same("<!DOCTYPE html>", substr($res["body"], 0, 15),
+				"a served page begins with the doctype");
+
+			// the article id comes from what this deployment lists, never from a fixed number:
+			// an id that only exists on one box answers as json and would look like a failure
+			$list = bbs_get("main.php");
+			$found = array();
+			if (!preg_match('/list\.php\?sid=(\d+)/', $list["body"], $found))
+			{
+				skip_test("main.php lists no section for an anonymous visitor");
+			}
+
+			$res = bbs_get("list.php?sid=" . $found[1]);
+			if (!preg_match('/view_article\.php\?id=(\d+)/', $res["body"], $found))
+			{
+				skip_test("the section list links no article for an anonymous visitor");
+			}
+
+			$article = "view_article.php?id=" . $found[1];
+			$res = bbs_get($article);
+			if (!str_contains($res["body"], "<html"))
+			{
+				skip_test("$article is not rendered as a page for an anonymous visitor");
+			}
+
+			assert_same("<!DOCTYPE html>", substr($res["body"], 0, 15), "$article begins with the doctype");
+
+			$feed = bbs_get($article . "&tn=xml");
+			if (str_contains($feed["body"], "<html"))
+			{
+				skip_test("this deployment renders the xml theme as a page");
+			}
+			assert_same("<?xml", substr($feed["body"], 0, 5), "the xml theme still emits a feed");
+			assert_not_contains("<!DOCTYPE", $feed["body"], "and no doctype is mixed into it");
 		},
 
 		// a stylesheet change has to reach a phone that cached the previous one, and it must do so
