@@ -43,9 +43,15 @@
 			assert_same("default", $GLOBALS["BBS_theme_current"], "current theme must become the fallback theme");
 		},
 
-		"css/default resolves to the bare path (theme ships no stylesheet)" => function () {
-			assert_same("css/default.css", get_theme_file("css/default", "default"),
-				"expected the stylesheet fallback to the bare path");
+		"css/default resolves to the served path with a stamp" => function () {
+			$on_disk = BBS_DIR . "/css/default.css";
+
+			// the default theme ships no stylesheet of its own, so the url stays relative to the
+			// page and the file the browser fetches is the one under bbs/
+			assert_true(!str_contains(get_theme_file("css/default", "default"), "../bbs/"),
+				"the fallback url must stay relative, as the pages have always linked it");
+			assert_same("css/default.css?v=" . filemtime($on_disk), get_theme_file("css/default", "default"),
+				"and it must carry the stamp of the file that is actually served");
 		},
 
 		"every view name a page asks for is registered" => function () {

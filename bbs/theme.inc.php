@@ -80,14 +80,79 @@ if (!defined("_BBS_THEME_INIT_"))
 		$name = $BBS_theme_set[$theme_name][$view_name];
 		$file = __DIR__ . "/themes/" . $theme_name . "/" . $name;
 
-		if (!file_exists($file))
-		{
-			return $name; // fallback file without theme
-		}
-
 		// A view is included, so it needs the absolute form: a relative one is
 		// resolved against the working directory, not this file. Assets only go
-		// into href/src, where the path is read relative to the request.
-		return (strncmp($view_name, "view/", 5) == 0 ? $file : "../bbs/themes/" . $theme_name . "/" . $name);
+		// into href/src, where the path is read relative to the request, and an
+		// asset is what a browser keeps, so every one of them is stamped below.
+		$is_view = strncmp($view_name, "view/", 5) == 0;
+
+		if ($is_view)
+		{
+			return $file;
+		}
+
+		if (!file_exists($file))
+		{
+			// The theme has no copy of its own, so the request lands under bbs/ instead.
+			// The stamp has to come from that file, or the url would never move.
+			$served = __DIR__ . "/" . $name;
+
+			if (file_exists($served))
+			{
+				return theme_asset_version($name, filemtime($served));
+			}
+
+			return $name; // nothing on disk either, as before
+		}
+
+		return theme_asset_version("../bbs/themes/" . $theme_name . "/" . $name, filemtime($file));
 	}
+
+	// The query belongs to the url, not to the file: the browser keys its cache on the url, so
+	// an asset that changed on disk arrives under a name it has never cached, while an
+	// unchanged one still hits the copy it holds. Only assets take this path - a view is
+	// included by name, and a query there would break the include rather than the cache.
+	function theme_asset_version(string $url, int $stamp) : string
+	{
+		return $url . "?v=" . $stamp;
+	}
+
+	// A phone lays a page out at a desktop width unless the document says otherwise. Every view
+	// opens its own <head>, so the tag is added on the way out here rather than written into
+	// each of them: what reaches this filter is a finished page.
+	//
+	// Anything that is not a page - the JSON envelope the service endpoints answer with, the xml
+	// views' feeds, an empty body from a redirect - is returned untouched, and a view that grew
+	// its own tag keeps that one instead of getting a second.
+	function theme_page_filter(string $page) : string
+	{
+		$meta = '<meta name="viewport" content="width=device-width, initial-scale=1">';
+
+		if (stripos($page, "<html") === false || stripos($page, $meta) !== false)
+		{
+			return $page;
+		}
+
+		// The charset meta is the one line every view prints before anything else in its head
+		foreach (array('charset=UTF-8">', 'charset=utf-8">') as $anchor)
+		{
+			$at = stripos($page, $anchor);
+			if ($at !== false)
+			{
+				$at += strlen($anchor);
+				return substr($page, 0, $at) . "\n" . $meta . substr($page, $at);
+			}
+		}
+
+		$at = stripos($page, "<head>");
+		if ($at !== false)
+		{
+			$at += strlen("<head>");
+			return substr($page, 0, $at) . "\n" . $meta . substr($page, $at);
+		}
+
+		return $page;
+	}
+
+	ob_start("theme_page_filter");
 }

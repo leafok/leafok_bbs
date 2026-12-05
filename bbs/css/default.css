@@ -129,3 +129,37 @@ A.s10
 	COLOR: #303030;
 	TEXT-DECORATION: none
 }
+
+/* Phones and narrow windows, and only there: nothing in this block applies at a desktop width,
+   so the rendered page above stays as it was.
+   The pages set their widths with HTML attributes (width="1050" appears 36 times across the
+   views), and a CSS declaration outranks a presentational attribute, so the fixed layout can be
+   released here instead of rewriting every view. */
+@media (max-width: 1080px)
+{
+	TABLE[WIDTH]
+	{
+		WIDTH: 100% !important;
+	}
+
+	TD[WIDTH]
+	{
+		WIDTH: auto !important;
+	}
+
+	IMG[WIDTH]
+	{
+		MAX-WIDTH: 100%;
+		HEIGHT: AUTO;
+	}
+
+	INPUT[SIZE],TEXTAREA[COLS],TEXTAREA[ROWS]
+	{
+		MAX-WIDTH: 100%;
+	}
+
+	BODY
+	{
+		-webkit-text-size-adjust: 100%;
+	}
+}

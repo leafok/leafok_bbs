@@ -17,3 +17,14 @@ TR.title_bar_6 { color: white; background-color: #FF8d62;  height: 25px; }
 .td4 {border-bottom:1px solid #FF8d62; border-left:1px solid #FF8d62; border-right:1px solid #FF8d62; border-top:1px solid #FF8d62;} 
 .alpha {
 	filter: Alpha(Opacity=70, FinishOpacity=50, Style=1, StartX=0, StartY=0, FinishX=2, FinishY=2); }
+
+/* Phones and narrow windows, and only there. The portal page sizes itself with html width
+   attributes, which a CSS declaration outranks, so the fixed layout can be released here
+   without touching the view. */
+@media (max-width: 1080px)
+{
+	table[width], td[width] { width: auto !important; }
+	img[width] { max-width: 100%; height: auto; }
+	input[size], textarea { max-width: 100%; }
+	body { -webkit-text-size-adjust: 100%; }
+}

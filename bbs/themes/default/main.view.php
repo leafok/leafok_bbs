@@ -26,10 +26,20 @@ function ch_cid(cid)
 	{
 		old_cid = cur_cid;
 		cur_cid = cid;
+		// the IE-only all() accessor is not a function outside internet explorer, so the
+		// class folding below looks its elements up by id
 		if (old_cid != 0)
-			document.all("class_" + old_cid).style.display="none";
+		{
+			old_class = document.getElementById("class_" + old_cid);
+			if (old_class != null)
+				old_class.style.display="none";
+		}
 		if (cur_cid != 0)
-			document.all("class_" + cur_cid).style.display="block";
+		{
+			cur_class = document.getElementById("class_" + cur_cid);
+			if (cur_class != null)
+				cur_class.style.display="block";
+		}
 	}
 	return false;
 }
