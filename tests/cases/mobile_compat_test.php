@@ -293,6 +293,233 @@
 			}
 		},
 
+		// the mobile theme still borrows the desktop search view, whose rows are the five column
+		// grid, so the sheet is the only place that grid can become two lines: the title keeps the
+		// first, the rest share the second
+		"the mobile sheet lays a list row out on two lines" => function () {
+			$css = (string) file_get_contents(BBS_DIR . "/themes/mobile/css/default.css");
+
+			$rule = function (string $selector) use ($css) : string {
+				$at = strpos($css, $selector);
+				if ($at === false)
+				{
+					return "";
+				}
+
+				$open = strpos($css, "{", $at);
+				$close = $open === false ? false : strpos($css, "}", $open);
+
+				// the selector comes back with the rule: a group of selectors is one rule, and which
+				// cells it covers is part of what is being asserted
+				return ($open === false || $close === false) ? "" : substr($css, $at, $close + 1 - $at);
+			};
+
+			$row = $rule('TABLE[COLS="5"] TR');
+			assert_contains("DISPLAY: block", $row, "a row is a block, so its cells are lines not columns");
+			// the view sets height="30" on the row, which would clip a two line row to one
+			assert_contains("HEIGHT: auto !important", $row, "and the fixed row height is released");
+
+			$cell = $rule('TABLE[COLS="5"] TD');
+			assert_contains("DISPLAY: block", $cell, "a cell is a block too, with its column width dropped");
+			assert_contains("WIDTH: auto !important", $cell, "which is what frees the title from 39%");
+
+			$icon = $rule('TABLE[COLS="5"] TD:nth-child(1)');
+			assert_contains("FLOAT: left", $icon, "the status icon floats, so the title starts beside it");
+
+			$meta = $rule('TABLE[COLS="5"] TD:nth-child(3)');
+			assert_contains("TD:nth-child(4)", $meta, "author, counts and last update are one rule");
+			assert_contains("TD:nth-child(5)", $meta, "and share the second line");
+			assert_contains("DISPLAY: inline-block", $meta, "as inline blocks, so they sit side by side");
+			assert_contains("WHITE-SPACE: nowrap", $meta, "and a timestamp stays on its own line");
+
+			// the header labels the columns and has to stay on one line: it shares the specificity of
+			// the float rule, so what makes it win is coming after it in the file
+			$head = $rule('TABLE[COLS="5"] TD.title');
+			assert_contains("FLOAT: none !important", $head, "the header row is not floated");
+			assert_true(strpos($css, 'TABLE[COLS="5"] TD.title') > strpos($css, 'TABLE[COLS="5"] TD:nth-child(1)'),
+				"and it is written after the float rule, which is the only reason it wins");
+
+			// a title that used to wrap over two lines now fits one, so the anchor itself has to carry
+			// the tap height - but as an inline block, because the status letters are printed after it
+			// in the same cell and a block anchor would push them onto a third line
+			$link = $rule('TABLE[COLS="5"] A.s0');
+			assert_contains("PADDING: 6px", $link, "the list anchor is padded, so a one line title is still a target");
+			assert_contains("DISPLAY: inline-block", $link, "and stays inline, keeping the status letters on its line");
+			assert_true(!str_contains($link, "DISPLAY: block"), "a block anchor would split the row into three lines");
+		},
+
+		// the phone list is its own view, built out of the elements rather than the desktop grid: a
+		// header of three controls, one article per row in two lines, a footer of three lines
+		"the mobile list view is header, articles and footer" => function () {
+			$list = bbs_get("main.php");
+			$found = array();
+			if (!preg_match('/list\.php\?sid=(\d+)/', $list["body"], $found))
+			{
+				skip_test("main.php lists no section for an anonymous visitor");
+			}
+
+			$sid = $found[1];
+			$res = bbs_get("list.php?sid=" . $sid . "&theme=mobile");
+			$body = $res["body"];
+
+			// this assertion comes before the empty section skip on purpose: a section with nothing in
+			// it is a skip, but a phone list answered from the borrowed grid is the bug this case is
+			// here for, and it would go unreported if the count of rows came first
+			assert_same(0, substr_count($body, 'cols="5"'),
+				"the mobile list key resolved to the phone view, not to the desktop grid");
+
+			// and the same reasoning: only a page that really came from this view is allowed to be
+			// judged for having no articles, so that an error page or an older compiled copy of the
+			// view cannot be read as an empty section and skipped
+			assert_contains('<header class="m_head">', $body, "the phone view answered this request");
+			assert_contains('<main class="m_list">', $body, "with its own list container");
+
+			$rows = substr_count($body, '<article class="m_art">');
+			if ($rows == 0)
+			{
+				skip_test("the section listed no article for an anonymous visitor");
+			}
+
+			assert_same($rows, substr_count($body, '<h2 class="m_art_title">'),
+				"every article has the line its title lives on: $rows rows");
+			assert_same($rows, substr_count($body, '<p class="m_art_by">'),
+				"and the line its author and posting time share");
+			assert_same($rows, substr_count($body, "<time datetime=\""),
+				"and the posting time is a time element, not a formatted string");
+
+			// the desktop marks a locked or digest thread with a letter after the title; on the phone
+			// the icon is that mark, and the letters were asked for gone
+			assert_same(0, substr_count($body, 'class="m_flag"'),
+				"and no row carries the desktop's status letters");
+
+			// the three header controls, each one native, and each one a control the page can be
+			// asked with: section, page, topics only or replies too
+			assert_true(preg_match('/<select name="sid"[^>]*onchange="this\.form\.submit\(\)"/', $body) == 1,
+				"the section picker is a select that submits its own form");
+
+			// the shared option list marks nothing, because the desktop marks the current section
+			// with a script after load; a form submitted without a marked option sends whichever line
+			// the picker is showing, which is not the section being read
+			assert_true(preg_match('/<option value="' . $sid . '" selected>/', $body) == 1,
+				"and the section being read is the one marked selected: sid $sid");
+
+			assert_true(preg_match('/<input type="checkbox" name="reply" value="1"[^>]*onchange=/', $body) == 1,
+				"the mode switch is a checkbox named reply, so unchecked simply sends nothing");
+
+			// the page is walked with two arrows, not typed: a number field and its button cost the
+			// header a second line and ask for a digit nobody wants to enter on a phone
+			assert_same(0, substr_count($body, 'type="number"'), "no page field is offered for typing");
+			assert_same(0, substr_count($body, "<button"), "and nothing to submit it with");
+
+			// paging is a pair of links rather than a script: the list has to be walkable before
+			// anything runs, and a link carries the whole state in its own href. Which end is a link
+			// and which is text depends on where in the section this page sits, so the count of pages
+			// is read from the page itself instead of assumed about the section.
+			$pages = array();
+			assert_true(preg_match('/class="m_pages">.*?(\d+)\/(\d+).*?\/p>/s', $body, $pages) == 1,
+				"the page row says which page of how many this is");
+
+			$at_first = intval($pages[1]) <= 1;
+			$at_last = intval($pages[1]) >= intval($pages[2]);
+
+			assert_same($at_first ? 0 : 1, substr_count($body, 'rel="prev"'),
+				"the previous page is a link exactly when there is one before this");
+			assert_same($at_last ? 0 : 1, substr_count($body, 'rel="next"'),
+				"and the next page is a link exactly when there is one after");
+
+			if (!$at_last)
+			{
+				assert_true(preg_match('/rel="next" href="list\.php\?[^"]*page=\d+[^"]*"/', $body) == 1,
+					"and that link carries a page number in its url");
+			}
+
+			assert_same(0, substr_count($body, "<script"),
+				"the page ships no script at all - the controls above are the whole interface");
+
+			// list.php reads each of these from the query, so a control that changes one must not
+			// reset the others; sid and reply are the controls themselves, so they appear once
+			foreach (array("ex", "use_nick", "sort", "rpp", "page") as $field)
+			{
+				assert_true(preg_match('/type="hidden" name="' . $field . '" value="[^"]*"/', $body) == 1,
+					"the form carries $field through");
+			}
+
+			assert_same(1, substr_count($body, 'name="sid"'), "sid is asked for by exactly one control");
+			assert_same(1, substr_count($body, 'name="reply"'), "and reply by exactly one control");
+
+			// the shared option list was built for a picker the desktop guards with a script: its
+			// class rows carry a negative value and its hint row carries zero. Submitting one is not a
+			// switch at all - sid=0 answers the json envelope 版块不存在 and sid=-14 is refused the
+			// listing and bounced to the login page - so the phone marks them unchoosable rather than
+			// trusting a handler to refuse them
+			preg_match_all('/<option value="(-?\d+)"([^>]*)>/', $body, $options);
+
+			$open = array();
+			$pickable = 0;
+
+			foreach ($options[1] as $i => $value)
+			{
+				if (strpos($options[2][$i], "disabled") !== false)
+				{
+					continue;
+				}
+
+				if (intval($value) <= 0)
+				{
+					array_push($open, $value);
+				}
+				else
+				{
+					$pickable++;
+				}
+			}
+
+			assert_same(array(), $open,
+				"no separator row is left submittable: " . implode(",", $open));
+			assert_true($pickable > 1, "and the sections themselves are still pickable: $pickable of them");
+
+			// the footer the phone page promises: which layout is in use, who owns the software, and
+			// what the request cost
+			foreach (array('class="m_switch"', 'class="m_copy"', 'class="m_cost"') as $line)
+			{
+				assert_contains($line, $body, "the footer has the $line line");
+			}
+
+			assert_true(strpos($body, 'class="m_switch"') > strpos($body, '<article'),
+				"and they come after the list, where a footer belongs");
+			assert_contains("theme=", substr($body, (int) strpos($body, 'class="m_switch"')),
+				"the version switch offers the other layout from this same page");
+
+			// the desktop view is what every other theme borrows, and it has to stay the grid
+			$desk = bbs_get("list.php?sid=" . $sid);
+			assert_contains('cols="5"', $desk["body"], "the desktop list is still the five column grid");
+			assert_same(0, substr_count($desk["body"], '<article class="m_art">'),
+				"and the phone markup does not leak into it");
+		},
+
+		// the desktop pages get their width from the width="1050" attributes, and the mobile sheet
+		// releases exactly those attributes - so it has to put a limit of its own back on, or the
+		// phone layout fills whatever window it happens to be opened in
+		"the mobile column keeps a phone measure" => function () {
+			$css = (string) file_get_contents(BBS_DIR . "/themes/mobile/css/default.css");
+
+			assert_true(preg_match('/^BODY\s*\{([^}]*)\}/mi', $css, $found) == 1,
+				"the mobile sheet styles the body itself");
+
+			$body = $found[1];
+			assert_true(preg_match('/MAX-WIDTH:\s*(\d+)px/i', $body, $limit) == 1,
+				"and caps it in pixels, which is the job the released attributes used to do");
+
+			$cap = isset($limit[1]) ? intval($limit[1]) : 0;
+			assert_true($cap >= 360 && $cap <= 720, "the cap is a phone measure, not a desktop one: $cap px");
+			assert_contains("AUTO", $body, "and the column centers itself in a wider window");
+
+			// the side inset belongs inside the cap: without border-box the column is 12px wider
+			// than the number above says it is
+			assert_true(preg_match('/BOX-SIZING:\s*border-box/i', $body) == 1,
+				"and its own padding stays inside that number");
+		},
+
 		// a stylesheet change has to reach a phone that cached the previous one, and it must do so
 		// without changing what the desktop sees: the url moves, the file behind it does not
 		"the stylesheet url moves with the file and still answers" => function () {

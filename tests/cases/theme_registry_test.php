@@ -176,17 +176,22 @@
 			assert_contains('include __DIR__ . "/foot.inc.php";', $view, "and the theme's footer");
 		},
 
-		// the mobile theme carries a stylesheet and nothing else, so every view it renders is a
-		// borrowed one - the whole theme depends on the per-key fallback above
-		"the mobile theme borrows every view and keeps its own sheet" => function () {
+		// the mobile theme carries its own sheet and its own list view; every other view is still a
+		// borrowed one, which is what the per-key fallback above makes possible
+		"the mobile theme borrows every view but its list, and keeps its own sheet" => function () {
 			global $BBS_theme_set;
 
 			assert_true(isset($BBS_theme_set["mobile"]), "mobile is a registered theme");
-			assert_same(array("css/default"), array_keys($BBS_theme_set["mobile"]),
-				"and it registers only its stylesheet, for now");
+			assert_same(array("css/default", "view/list"), array_keys($BBS_theme_set["mobile"]),
+				"and it registers a stylesheet and the one view that needed a different shape");
 
 			$css = BBS_DIR . "/themes/mobile/css/default.css";
 			assert_true(is_file($css), "the mobile stylesheet exists");
+
+			$listed = get_theme_file("view/list", "mobile");
+			assert_same(BBS_DIR . "/themes/mobile/list.view.php", $listed,
+				"and the list key resolves inside the mobile theme");
+			assert_true(is_file((string) $listed), "which is a file that exists: " . $listed);
 
 			$views = glob(BBS_DIR . "/themes/default/*.view.php");
 			assert_true(count($views) >= 25, "there are views to borrow: " . count($views));
@@ -200,7 +205,10 @@
 				$GLOBALS["BBS_theme_current"] = "mobile";
 
 				$path = get_theme_file($key, "mobile");
-				if ($path !== $file)
+
+				// the list is the one key the theme owns; every other key has to hand back the
+				// default file while the theme itself stays mobile
+				if ($path !== ($key == "view/list" ? $listed : $file))
 				{
 					array_push($flipped, $key . " -> " . $path);
 				}
@@ -212,7 +220,7 @@
 			}
 
 			$GLOBALS["BBS_theme_current"] = $saved;
-			assert_same(array(), $flipped, "views that did not borrow cleanly: " . implode(" | ", $flipped));
+			assert_same(array(), $flipped, "views that did not resolve cleanly: " . implode(" | ", $flipped));
 		},
 
 		// which theme a request gets, as a table rather than as an if-chain nobody re-reads

@@ -40,11 +40,12 @@ if (!defined("_BBS_THEME_INIT_"))
 		"gen_ex" => array(
 			"view/view_article" => "gen_ex_article.view.php",
 		),
-		// carries only a stylesheet: every view is borrowed from default, which the
-		// per-key fallback above makes safe, so the mobile layout is entirely a css concern
-		// until a view needs a different shape
+		// a phone gets its own list view, because the desktop list is a five column grid whose
+		// columns are also its sort controls; every other view is still borrowed from default, which
+		// the per-key fallback above makes safe, so the rest of the mobile layout stays a css concern
 		"mobile" => array(
 			"css/default" => "css/default.css",
+			"view/list" => "list.view.php",
 		),
 		"portal" => array(
 			// the portal theme ships its own copies: ../www is a submodule that not every
