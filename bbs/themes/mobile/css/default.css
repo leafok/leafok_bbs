@@ -1,0 +1,211 @@
+/* LeafOK BBS - mobile
+   Same palette and the same class names as the desktop sheet, because this theme borrows every
+   view from default: only the metrics change here. Sizes are for a 360-430px viewport. */
+
+BODY
+{
+	background-color: #f3f3f3;
+	MARGIN: 6px 6px 28px;
+	COLOR: sienna;
+	-webkit-text-size-adjust: 100%;
+}
+
+TD.title
+{
+	color: #303030;
+	text-align: left;
+}
+
+TD.body
+{
+	color: blue;
+	word-break: break-word;
+	overflow-wrap: break-word;
+}
+
+INPUT,SELECT,TEXTAREA
+{
+	COLOR: green;
+	BACKGROUND-COLOR: #faf5f5;
+	font-size: 16px;			/* below 16px, ios safari zooms the field on focus */
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+INPUT[type=submit],BUTTON
+{
+	min-height: 40px;
+	padding: 6px 14px;
+}
+
+BODY,P,TD,A.s0,A.s2,A.s7,A.s8,A.s9
+{
+	FONT-SIZE: 15px;
+}
+
+TD.title,TD.body,A.s3,A.s4,A.s6,A.s10
+{
+	FONT-SIZE: 16px;
+}
+
+A.s1,A.s5
+{
+	FONT-SIZE: 17px;
+}
+
+TD.title,TD.body,A.s1,A.s4,A.s5,A.s6
+{
+	FONT-FAMILY: 楷体;
+}
+
+/* touch targets: the desktop sheet keeps these links tight against each other, which is unreadable
+   on a phone where they are also hard to hit */
+A.s2,A.s4,A.s6,A.s7,A.s8,A.s10,A.s3,A.s5
+{
+	display: inline-block;
+	padding: 9px 6px;
+	line-height: 1.5;
+}
+
+A.s0:link,A.s0:visited,A.s0:active
+{
+	COLOR: blue;
+	TEXT-DECORATION: none
+}
+
+A.s0:hover
+{
+	COLOR: red;
+	TEXT-DECORATION: underline
+}
+
+A.s1:link,A.s1:visited,A.s1:active
+{
+	COLOR: #ff0033;
+	TEXT-DECORATION: none
+}
+
+A.s1:hover
+{
+	COLOR: green;
+	TEXT-DECORATION: none
+}
+
+A.s2:link,A.s2:visited,A.s2:active
+{
+	COLOR: #228b22;
+	TEXT-DECORATION: none
+}
+
+A.s2:hover
+{
+	COLOR: red;
+	TEXT-DECORATION: none
+}
+
+A.s3:link,A.s3:visited,A.s3:active
+{
+	COLOR: #228b22;
+	TEXT-DECORATION: none
+}
+
+A.s3:hover
+{
+	COLOR: red;
+	TEXT-DECORATION: none
+}
+
+A.s4:link,A.s4:visited,A.s4:active
+{
+	COLOR: #303030;
+	TEXT-DECORATION: none
+}
+
+A.s4:hover
+{
+	COLOR: black;
+	TEXT-DECORATION: underline
+}
+
+A.s5:link,A.s5:visited,A.s5:active
+{
+	COLOR: green;
+	TEXT-DECORATION: none
+}
+
+A.s5:hover
+{
+	COLOR: red;
+	TEXT-DECORATION: none
+}
+
+A.s6:link,A.s6:visited,A.s6:active
+{
+	COLOR: orange;
+	TEXT-DECORATION: none
+}
+
+A.s6:hover
+{
+	COLOR: blue;
+	TEXT-DECORATION: none
+}
+
+A.s7:link,A.s7:visited,A.s7:active
+{
+	COLOR: blue;
+	TEXT-DECORATION: none
+}
+
+A.s7:hover
+{
+	COLOR: red;
+	TEXT-DECORATION: underline
+}
+
+A.s8:link,A.s8:visited,A.s8:active,A.s9
+{
+	COLOR: black;
+	TEXT-DECORATION: none
+}
+
+A.s8:hover
+{
+	COLOR: red;
+	TEXT-DECORATION: none
+}
+
+A.s10
+{
+	COLOR: #303030;
+	TEXT-DECORATION: none
+}
+
+/* the pages set their widths with html attributes, which a css declaration outranks, so the
+   fixed 1050px grid can be released here without touching a single view */
+TABLE[WIDTH],TD[WIDTH],TH[WIDTH]
+{
+	WIDTH: auto !important;
+}
+
+TABLE[WIDTH]
+{
+	max-width: 100%;
+}
+
+IMG[WIDTH]
+{
+	MAX-WIDTH: 100%;
+	HEIGHT: AUTO;
+}
+
+IMG.auto_adjust
+{
+	max-width: 100%;
+	height: auto;
+}
+
+CENTER
+{
+	display: block;
+}

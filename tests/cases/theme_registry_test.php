@@ -73,6 +73,28 @@
 			assert_true($references >= 20, "expected the pages to reference at least 20 views, found $references");
 		},
 
+		// a sparse theme has to stay itself: portal/xml/gen_ex/export_xml borrow most of their
+		// keys from default, and if borrowing a view also abandoned the theme then the theme's own
+		// stylesheet would never be reached - which is exactly what a mobile theme depends on
+		"a theme that borrows a view keeps its own stylesheet" => function () {
+			$saved = $GLOBALS["BBS_theme_current"];
+			$portal_css = BBS_DIR . "/themes/portal/css/default.css";
+
+			$GLOBALS["BBS_theme_current"] = "portal";
+
+			$borrowed = get_theme_file("view/list", "portal");
+			assert_contains("/themes/default/list.view.php", $borrowed,
+				"a key the theme does not carry is borrowed from default");
+			assert_same("portal", $GLOBALS["BBS_theme_current"],
+				"and the borrowed lookup does not drop the theme");
+
+			assert_same("../bbs/themes/portal/css/default.css?v=" . filemtime($portal_css),
+				get_theme_file("css/default"),
+				"so the theme's own stylesheet is still the one a page links");
+
+			$GLOBALS["BBS_theme_current"] = $saved;
+		},
+
 		"converted pages render through their expected views" => function () {
 			$expected = array(
 				"stat_gen.inc.php" => "statistics", // rendered by statistics.php through the cache
@@ -152,5 +174,88 @@
 			$view = (string) file_get_contents($dir . "/view_article.view.php");
 			assert_contains('include __DIR__ . "/head.inc.php";', $view, "the view includes the theme's header");
 			assert_contains('include __DIR__ . "/foot.inc.php";', $view, "and the theme's footer");
+		},
+
+		// the mobile theme carries a stylesheet and nothing else, so every view it renders is a
+		// borrowed one - the whole theme depends on the per-key fallback above
+		"the mobile theme borrows every view and keeps its own sheet" => function () {
+			global $BBS_theme_set;
+
+			assert_true(isset($BBS_theme_set["mobile"]), "mobile is a registered theme");
+			assert_same(array("css/default"), array_keys($BBS_theme_set["mobile"]),
+				"and it registers only its stylesheet, for now");
+
+			$css = BBS_DIR . "/themes/mobile/css/default.css";
+			assert_true(is_file($css), "the mobile stylesheet exists");
+
+			$views = glob(BBS_DIR . "/themes/default/*.view.php");
+			assert_true(count($views) >= 25, "there are views to borrow: " . count($views));
+
+			$saved = $GLOBALS["BBS_theme_current"];
+			$flipped = array();
+
+			foreach ($views as $file)
+			{
+				$key = "view/" . basename($file, ".view.php");
+				$GLOBALS["BBS_theme_current"] = "mobile";
+
+				$path = get_theme_file($key, "mobile");
+				if ($path !== $file)
+				{
+					array_push($flipped, $key . " -> " . $path);
+				}
+
+				if ($GLOBALS["BBS_theme_current"] != "mobile")
+				{
+					array_push($flipped, $key . " abandoned the theme");
+				}
+			}
+
+			$GLOBALS["BBS_theme_current"] = $saved;
+			assert_same(array(), $flipped, "views that did not borrow cleanly: " . implode(" | ", $flipped));
+		},
+
+		// which theme a request gets, as a table rather than as an if-chain nobody re-reads
+		"theme selection: an explicit choice beats the device guess" => function () {
+			$iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+			$chrome = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
+			$android = "Mozilla/5.0 (Linux; Android 13; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36";
+			$ipad = "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+
+			// wanted, saved, user agent, expected, why
+			$table = array(
+				array("", "", $chrome, "default", "a desktop visitor with no choice stays on default"),
+				array("", "", $iphone, "mobile", "a phone is detected"),
+				array("", "", $android, "mobile", "android is detected"),
+				array("", "default", $iphone, "default", "a choice the visitor made beats the guess"),
+				array("", "mobile", $chrome, "mobile", "and the reverse holds on a desktop"),
+				array("mobile", "", $chrome, "mobile", "an explicit parameter wins with no session"),
+				array("default", "", $iphone, "default", "and can opt out on a phone"),
+				array("", "", $ipad, "default", "a tablet keeps the wide layout"),
+				array("bogus", "", $iphone, "", "a parameter naming no theme is refused, not stored"),
+				array("", "bogus", $iphone, "mobile", "a stale bogus session value cannot strand the visitor"),
+			);
+
+			foreach ($table as $row)
+			{
+				list($wanted, $saved, $ua, $want, $why) = $row;
+				assert_same($want, theme_select($wanted, $saved, $ua), $why);
+			}
+		},
+
+		// session_init decides the theme after session_start(), because that call repopulates
+		// $_SESSION, and it seeds the value as "not chosen yet" rather than "default"
+		"session init applies the selection in the right order" => function () {
+			$src = (string) file_get_contents(BBS_DIR . "/session_init.inc.php");
+
+			$start = strpos($src, "session_start();");
+			$decide = strpos($src, "theme_select(");
+			$keepalive = strpos($src, "//Keep alive");
+
+			assert_true($start !== false && $decide !== false, "the session start and the decision are both there");
+			assert_true($start < $decide, "the theme is decided after session_start()");
+			assert_true($decide < $keepalive, "and before keep_alive() can end the session");
+			assert_contains('$_SESSION["BBS_theme_name"] = "";', $src,
+				"a new session starts unchosen so the device guess can apply");
 		},
 	);

@@ -132,7 +132,9 @@ if (!defined("_BBS_SESSION_INIT_"))
 		$_SESSION["BBS_priv"] = new user_priv(0, $db_conn);
 		$_SESSION["BBS_username"] = "";
 		$_SESSION["BBS_user_tz"] = new DateTimeZone($BBS_timezone);
-		$_SESSION["BBS_theme_name"] = "default";
+		// empty means "not chosen yet", which is what lets the device guess below apply;
+		// storing "default" here would outvote it on a visitor's first request
+		$_SESSION["BBS_theme_name"] = "";
 		$_SESSION["BBS_login_tm"] = time();
 		$_SESSION["BBS_last_action_tm"] = time();
 		$_SESSION["BBS_last_sub_tm"] = 0;
@@ -198,6 +200,22 @@ if (!defined("_BBS_SESSION_INIT_"))
 				exit();
 			}
 		}
+	}
+
+	// Which theme this request renders, decided after session_start() because the call above
+	// repopulates $_SESSION: a ?theme= naming no registered theme is ignored rather than stored,
+	// so a typo cannot leave a visitor on a theme with no views, and the device guess only
+	// applies until the visitor or a link has chosen one.
+	require_once __DIR__ . "/theme.inc.php";
+
+	$BBS_theme_wanted = (isset($_GET["theme"]) ? trim((string) $_GET["theme"]) : "");
+	$BBS_theme_saved = (isset($_SESSION["BBS_theme_name"]) ? $_SESSION["BBS_theme_name"] : "");
+	$BBS_theme_choice = theme_select($BBS_theme_wanted, $BBS_theme_saved,
+		(isset($_SERVER["HTTP_USER_AGENT"]) ? (string) $_SERVER["HTTP_USER_AGENT"] : ""));
+
+	if ($BBS_theme_choice != "")
+	{
+		$_SESSION["BBS_theme_name"] = $BBS_theme_choice;
 	}
 
 	//Keep alive

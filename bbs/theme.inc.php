@@ -40,6 +40,12 @@ if (!defined("_BBS_THEME_INIT_"))
 		"gen_ex" => array(
 			"view/view_article" => "gen_ex_article.view.php",
 		),
+		// carries only a stylesheet: every view is borrowed from default, which the
+		// per-key fallback above makes safe, so the mobile layout is entirely a css concern
+		// until a view needs a different shape
+		"mobile" => array(
+			"css/default" => "css/default.css",
+		),
 		"portal" => array(
 			// the portal theme ships its own copies: ../www is a submodule that not every
 			// consumer of this repository can fetch, and a page that leans on it would lose its
@@ -55,6 +61,36 @@ if (!defined("_BBS_THEME_INIT_"))
 
 	$BBS_theme_current = "";
 
+	// Which theme a request gets, as a decision rather than a pile of conditions at the call site:
+	// an explicit ?theme= wins and is remembered, a choice the visitor made earlier wins over the
+	// device guess, and the device guess only ever applies when nothing was chosen yet.
+	// Returns "" when the requested theme is not registered, so a bad parameter cannot strand a
+	// request on a theme with no views.
+	function theme_select(string $wanted, string $saved, string $user_agent) : string
+	{
+		global $BBS_theme_set;
+
+		if ($wanted != "")
+		{
+			return isset($BBS_theme_set[$wanted]) ? $wanted : "";
+		}
+
+		if ($saved != "" && isset($BBS_theme_set[$saved]))
+		{
+			return $saved;
+		}
+
+		// the platforms that ship a real mobile browser; tablets are deliberately left on the
+		// desktop theme, where the wide layout is usable
+		if (preg_match("/Android\s+[0-9]|iPhone|iPod|Windows Phone|Mobile Safari|BlackBerry|Opera Mini|IEMobile/i",
+			$user_agent) == 1)
+		{
+			return "mobile";
+		}
+
+		return "default";
+	}
+
 	function get_theme_file(string $view_name, string $theme_name = "") : string | null
 	{
 		global $BBS_theme_set;
@@ -65,20 +101,31 @@ if (!defined("_BBS_THEME_INIT_"))
 			$theme_name = $BBS_theme_current; // Use current selected theme
 		}
 
-		if (!isset($BBS_theme_set[$theme_name]) || !isset($BBS_theme_set[$theme_name][$view_name]))
+		if (!isset($BBS_theme_set[$theme_name]))
 		{
-			$theme_name = "default"; // fallback
+			$theme_name = "default"; // a theme nobody registered is not a theme at all
 		}
 
 		$BBS_theme_current = $theme_name; // Remember current theme for later use
 
-		if (!isset($BBS_theme_set[$theme_name][$view_name]))
+		// A theme is allowed to carry only some keys - xml, gen_ex, portal and export_xml each
+		// hold one or two. A missing key borrows the default entry for that key, but does not
+		// abandon the theme: a page whose views come from default still has to get the
+		// stylesheet of the theme it was asked for, or a partial theme can never take effect.
+		$source = $theme_name;
+
+		if (!isset($BBS_theme_set[$source][$view_name]))
 		{
-			return null; // View not exist
+			$source = "default";
+
+			if (!isset($BBS_theme_set[$source][$view_name]))
+			{
+				return null; // no theme carries this key
+			}
 		}
 
-		$name = $BBS_theme_set[$theme_name][$view_name];
-		$file = __DIR__ . "/themes/" . $theme_name . "/" . $name;
+		$name = $BBS_theme_set[$source][$view_name];
+		$file = __DIR__ . "/themes/" . $source . "/" . $name;
 
 		// A view is included, so it needs the absolute form: a relative one is
 		// resolved against the working directory, not this file. Assets only go
@@ -105,7 +152,9 @@ if (!defined("_BBS_THEME_INIT_"))
 			return $name; // nothing on disk either, as before
 		}
 
-		return theme_asset_version("../bbs/themes/" . $theme_name . "/" . $name, filemtime($file));
+		// the url follows the directory the file was actually found in, not the theme that was
+		// asked for, or a borrowed asset would point at a path that does not exist
+		return theme_asset_version("../bbs/themes/" . $source . "/" . $name, filemtime($file));
 	}
 
 	// The query belongs to the url, not to the file: the browser keys its cache on the url, so
