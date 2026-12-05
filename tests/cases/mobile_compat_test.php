@@ -347,4 +347,33 @@
 
 			assert_same(array(), $hits, "scripts phones cannot run: " . implode(" | ", $hits));
 		},
+
+		// the landing pages live in another repository, so nothing in this tree's sources proves
+		// they were updated; the served bytes do, and a checkout without the submodule skips
+		"the portal pages served by this deployment are typed the same way" => function () {
+			if (!is_file(BBS_ROOT . "/www/home.php"))
+			{
+				skip_test("the www submodule is not checked out here");
+			}
+
+			$root = dirname(BBS_TEST_BASE);
+			foreach (array("/www/home.php?cache=0", "/www/excerption.php", "/www/about_us.php") as $page)
+			{
+				$res = bbs_http($root . $page);
+				if ($res === null)
+				{
+					skip_test("no response from " . $root);
+				}
+
+				if ($res["status"] != 200)
+				{
+					skip_test($page . " answered " . $res["status"]);
+				}
+
+				assert_same("<!DOCTYPE html>", substr($res["body"], 0, 15), $page . " starts with the doctype");
+				assert_same(1, substr_count($res["body"], MC_META), $page . " carries one viewport tag");
+				assert_true(preg_match('#href="css/default[.]css\?v=[0-9]+"#', $res["body"]) == 1,
+					$page . " links a stamped stylesheet");
+			}
+		},
 	);
