@@ -298,19 +298,22 @@ TABLE[COLS="5"] A.s0
 /* the same arithmetic applies to the rest of the page: the breadcrumb shares a row with the login
    link at 60/40, the masthead shares one with a 3% icon, and the pager splits into 40/35/25 - at
    390px that is 150px per cell, so their contents wrap raggedly inside their columns. Each cell
-   becomes a line of its own. */
-TABLE[COLS="2"],TABLE[COLS="2"] TBODY,TABLE[COLS="3"],TABLE[COLS="3"] TBODY
+   becomes a line of its own. cols="4" is the borrowed login form, whose 5/40/50/5 columns cannot be
+   resolved at all: the table then takes its contents' minimum width, measured at 841px in a 390px
+   window, which is the overflow and the reason nothing was left to centre. */
+TABLE[COLS="2"],TABLE[COLS="2"] TBODY,TABLE[COLS="3"],TABLE[COLS="3"] TBODY,
+TABLE[COLS="4"],TABLE[COLS="4"] TBODY
 {
 	DISPLAY: block;
 }
 
-TABLE[COLS="2"] TR,TABLE[COLS="3"] TR
+TABLE[COLS="2"] TR,TABLE[COLS="3"] TR,TABLE[COLS="4"] TR
 {
 	DISPLAY: block;
 	HEIGHT: auto !important;
 }
 
-TABLE[COLS="2"] TD,TABLE[COLS="3"] TD
+TABLE[COLS="2"] TD,TABLE[COLS="3"] TD,TABLE[COLS="4"] TD
 {
 	DISPLAY: block;
 	WIDTH: auto !important;
@@ -762,4 +765,58 @@ FORM.g_sections
 	DISPLAY: flex;
 	ALIGN-ITEMS: center;
 	GAP: 6px;
+}
+
+/* the login form's fields carry size="14", which is wider than a phone's column once the label
+   above them is counted; the block rules above give each its own line, and this keeps a larger size
+   attribute from pushing that line out of the window */
+INPUT[SIZE]
+{
+	MAX-WIDTH: 100%;
+}
+
+/* stacking the login table cell by cell also stacked its 5% spacer cells and its empty first column,
+   which measured 1359px of form for what should be a short one. The empty cells are dropped, and a
+   label stays on the line of the field it belongs to */
+TABLE[COLS="4"] TD:EMPTY
+{
+	DISPLAY: none;
+}
+
+/* a label and its field each get their own line, and both lines are centred: pairing them on one
+   line (inline-block cells) had centred the *pair*, which left the input itself 57px right of the
+   middle, because the pair is made of a 110px label cell and a 181px field cell and only the field
+   cell's left edge was where the input started */
+TABLE[COLS="4"] TD.t1
+{
+	DISPLAY: block;
+	TEXT-ALIGN: center;
+	MAX-WIDTH: 100%;
+	/* the markup asks for ten pixels of padding on every side, and a content box would add them on
+	   top of the 100% measured above - the 14px this cell still overflowed the column by */
+	BOX-SIZING: border-box;
+	WHITE-SPACE: normal;
+	WORD-WRAP: break-word;
+	OVERFLOW-WRAP: break-word;
+}
+
+/* the desktop hides the change-password fields, the agreement and the second factor with
+   visibility:collapse on the row, and collapse is a table-row value: once the row is a block it keeps
+   its height and shows nothing, which is the blank band that was pushing the login button a screen
+   below the password. The rows are hidden outright instead, and only while the markup still says
+   collapse - the same attribute is what the entry script flips when those fields are wanted
+   (index.php?ch_passwd=1, ?mfa=1), and then they are shown again as ordinary rows. */
+TABLE[COLS="4"] TR[STYLE*="collapse"]
+{
+	DISPLAY: none;
+}
+
+/* the desktop splits this form into a 40% label column and a 50% field column, which is what puts
+   the pairs on the page; once each row is its own line that split is gone and the rows left-align
+   what they hold - measured with the field group centred at 153 and the login image at 61 in a
+   column whose middle is 195. The rows centre their cells now, so the label and its field sit as a
+   group around the middle and the button lands on it. */
+TABLE[COLS="4"] TR
+{
+	TEXT-ALIGN: center;
 }

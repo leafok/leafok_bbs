@@ -1003,6 +1003,78 @@
 			assert_contains('class="m_cost"', $body, "and reports what the request cost");
 		},
 
+		// the login page is borrowed from the desktop, and its form is a table of 5/40/50/5 columns:
+		// percentages resolve against a table that itself takes its width from what it holds, so the
+		// page measured 841px wide in a 390px window - the overflow, and the reason the centring the
+		// markup asks for had nothing left to centre. The sheet has to stack that table the way it
+		// stacks the others, and then keep the stacking from turning the form into a column of empty
+		// spacer lines or from letting a cell's own padding push it past the column again
+		"the borrowed login page fits the phone column" => function () {
+			$css = (string) file_get_contents(BBS_DIR . "/themes/mobile/css/default.css");
+
+			foreach (array('TABLE[COLS="2"] TBODY,TABLE[COLS="3"] TBODY,TABLE[COLS="4"] TBODY' => 'TABLE[COLS="4"],',
+				'TABLE[COLS="2"] TR,TABLE[COLS="3"] TR,TABLE[COLS="4"] TR' => 'TABLE[COLS="4"] TR',
+				'TABLE[COLS="2"] TD,TABLE[COLS="3"] TD,TABLE[COLS="4"] TD' => 'TABLE[COLS="4"] TD') as $selector => $needle)
+			{
+				assert_contains($needle, $css, "the login table is in the rule for " . $selector);
+			}
+
+			$cell = array();
+			preg_match('/TABLE\[COLS="4"\] TD\s*\{([^}]*)\}/', $css, $cell);
+			assert_contains("WIDTH: auto !important", (string) $cell[1],
+				"its cells drop the percentage widths that made the table grow");
+
+			$empty = array();
+			preg_match('/TABLE\[COLS="4"\] TD:EMPTY\s*\{([^}]*)\}/', $css, $empty);
+			assert_contains("DISPLAY: none", (string) $empty[1],
+				"the spacer cells are dropped rather than stacked as blank lines");
+
+			$t1 = array();
+			preg_match('/TABLE\[COLS="4"\] TD\.t1\s*\{([^}]*)\}/', $css, $t1);
+			assert_contains("DISPLAY: block", (string) $t1[1], "a label gets its own line above its field");
+			assert_contains("TEXT-ALIGN: center", (string) $t1[1],
+				"and the line is centred, which is what the desktop's align attributes on the cells asked for instead");
+			assert_contains("MAX-WIDTH: 100%", (string) $t1[1],
+				"and no cell can grow past the column to its contents' own width");
+			assert_contains("BOX-SIZING: border-box", (string) $t1[1],
+				"measured inside the cell padding the markup asks for, not on top of it");
+
+			// the last rule for that selector is the one that decides: the sheet also names these rows
+			// in the grouped stacking rule earlier in the file
+			$row_align = array();
+			preg_match_all('/TABLE\[COLS="4"\] TR\s*\{([^}]*)\}/', $css, $row_align);
+			assert_contains("TEXT-ALIGN: center", (string) end($row_align[1]),
+				"the rows centre their cells, so the button line lands on the middle too");
+
+			$size = array();
+			preg_match('/INPUT\[SIZE\]\s*\{([^}]*)\}/', $css, $size);
+			assert_contains("MAX-WIDTH: 100%", (string) $size[1], "a sized input cannot outgrow the column");
+
+			// the desktop hides the fields that are not asked for by collapsing their rows, and
+			// collapse is a table-row value: a block row keeps the height and shows nothing, which is
+			// how the login button ended up a screen below the password
+			$collapsed = array();
+			preg_match('/TABLE\[COLS="4"\] TR\[STYLE\*="collapse"\]\s*\{([^}]*)\}/', $css, $collapsed);
+			assert_contains("DISPLAY: none", (string) $collapsed[1],
+				"a collapsed row is taken out of the flow rather than left as blank space");
+
+			// and the rule keys on the same word the entry script writes, so asking for those fields
+			// brings the rows back
+			$res = bbs_get("index.php?theme=mobile");
+			assert_contains("visibility: collapse", $res["body"],
+				"the served form does hide rows that way, so the rule has something to act on");
+
+			$wanted = bbs_get("index.php?theme=mobile&ch_passwd=1&mfa=1");
+			assert_contains('id="tr_password_1" style="visibility: visible;"', $wanted["body"],
+				"and the fields are asked for in the same attribute the rule reads");
+			assert_contains('id="tr_vn_str" style="visibility: visible;"', $wanted["body"],
+				"the second factor likewise");
+
+			// and the page is still the desktop's own form, not a phone rendering of it
+			assert_contains('id="login_form"', $res["body"], "the borrowed login form is still served");
+			assert_contains('<table cols="4"', $res["body"], "as the desktop markup, which is what these rules shape");
+		},
+
 		// the header is one line: the controls and the page row share it, so the list starts higher.
 		// What decides that is the flex basis - a select sizes itself to its longest option, and an
 		// auto basis lets that option claim the whole line and push the arrows below it
