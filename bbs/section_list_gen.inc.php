@@ -120,3 +120,15 @@
 
 		return $buffer;
 	}
+
+	function section_list_choices(string $options, bool $classes_selectable = false) : string
+	{
+		return preg_replace_callback('/<option value="(-?\d+)">/',
+			function (array $m) use ($classes_selectable) : string {
+				$sid = intval($m[1]);
+				$choosable = ($sid > 0) || ($classes_selectable && $sid < 0);
+
+				return '<option value="' . $sid . '"' . ($choosable ? "" : " disabled") . '>';
+			},
+			$options);
+	}

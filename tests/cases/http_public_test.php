@@ -105,6 +105,98 @@
 			assert_contains('id="reset_form"', $res["body"], "reset form missing");
 		},
 
+		// the section picker under the list is generated from the same option list as every other
+		// picker, and that list puts its separators in as ordinary rows: a class row carries a
+		// negative value and the hint row zero. The handler has always refused to submit those, but
+		// refusing still leaves the reader looking at a row that goes nowhere, so they are disabled
+		"the list's section picker offers only sections" => function () {
+			$main = bbs_get("main.php");
+			$found = array();
+			if (!preg_match('/list\.php\?sid=(\d+)/', $main["body"], $found))
+			{
+				skip_test("main.php lists no section for an anonymous visitor");
+			}
+
+			$res = bbs_get("list.php?sid=" . $found[1]);
+			$block = array();
+			preg_match('/id="change_section".*?<\/form>/s', $res["body"], $block);
+
+			assert_true(count($block) == 1, "the list page carries the section picker");
+
+			$rows = array();
+			preg_match_all('/<option value="([^"]*)"([^>]*)>/', (string) $block[0], $rows);
+
+			assert_true(count($rows[1]) >= 2, "the picker has rows to judge: " . count($rows[1]));
+
+			$wrong = array();
+			$sections = 0;
+
+			foreach ($rows[1] as $i => $value)
+			{
+				if (intval($value) > 0)
+				{
+					$sections++;
+
+					if (str_contains($rows[2][$i], "disabled"))
+					{
+						array_push($wrong, "section " . $value . " was disabled");
+					}
+				}
+				else if (!str_contains($rows[2][$i], "disabled"))
+				{
+					array_push($wrong, "value " . $value . " names no section and is still choosable");
+				}
+			}
+
+			assert_same(array(), $wrong, implode("; ", $wrong));
+			assert_true($sections >= 2, "and the sections themselves stay choosable: $sections");
+
+			// the handler's own guard stays as well, because it is what refuses a submit even if a
+			// future option list grows a row this walk does not know about
+			assert_contains("if (sid > 0)", $res["body"], "the submit guard is still there");
+		},
+
+		// the walk over the option list lives in one place because three pages need it, and they do
+		// not need the same thing: a section list cannot be asked for a class, a search page can
+		// (search_article.php turns a negative sid into CID = -sid), and the hint row means nothing
+		// in either once the page has an entry of its own for it
+		"the option list is marked differently for a list and for a search" => function () {
+			require_once BBS_DIR . "/section_list_gen.inc.php";
+
+			assert_true(function_exists("section_list_choices"), "the marker is a function of its own");
+
+			$options = '<option value="0">---看看别的版块---</option>' .
+				'<option value="-1">==论坛管理==</option>' .
+				'<option value="4">&nbsp;&nbsp;├系统公告</option>';
+
+			$list = section_list_choices($options);
+			assert_contains('<option value="0" disabled>', $list, "a section list cannot ask for the hint row");
+			assert_contains('<option value="-1" disabled>', $list, "nor for a whole class");
+			assert_contains('<option value="4">', $list, "and a section stays as it was");
+
+			$search = section_list_choices($options, true);
+			assert_contains('<option value="0" disabled>', $search, "a search form still refuses the hint row");
+			assert_contains('<option value="-1">', $search,
+				"but a class is a thing a search can cover, so its row stays choosable");
+			assert_contains('<option value="4">', $search, "and a section stays as it was");
+
+			// the two search pages are behind a login, so what is checked here is that they ask for
+			// the search mode and that their own all-sections row is left outside the walk
+			foreach (array("search_form.view.php", "search_form_v2.view.php") as $view)
+			{
+				$src = (string) file_get_contents(BBS_DIR . "/themes/default/" . $view);
+
+				assert_true(preg_match('/section_list_choices\(\(string\) \$result_set\["data"\]\["section_select_options"\], true\)/',
+					$src) == 1, "$view asks for the search mode");
+				assert_contains('<option value="0">----所有版块----</option>', $src,
+					"$view keeps its own all-sections row, which the walk never sees");
+			}
+
+			$listed = (string) file_get_contents(BBS_DIR . "/themes/default/list.view.php");
+			assert_true(preg_match('/section_list_choices\(\(string\) \$result_set\["data"\]\["section_select_options"\]\);/',
+				$listed) == 1, "the section list asks for the list mode");
+		},
+
 		"public pages contain no PHP error output" => function () {
 			$pages = array(
 				"index.php", "user_reg.php", "main.php", "facelist.php",

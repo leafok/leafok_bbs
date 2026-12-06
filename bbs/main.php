@@ -7,6 +7,7 @@
 	require_once __DIR__ . "/session_init.inc.php";
 	require_once __DIR__ . "/message.inc.php";
 	require_once __DIR__ . "/section_menu_gen.inc.php";
+	require_once __DIR__ . "/section_list_gen.inc.php";
 	require_once __DIR__ . "/theme.inc.php";
 
 	$result_set = array(
@@ -129,6 +130,8 @@
 	}
 	mysqli_free_result($rs);
 
+	$section_select_options = section_list_gen($db_conn);
+
 	mysqli_close($db_conn);
 
 	$result_set["data"] = array(
@@ -140,6 +143,7 @@
 		"levelname" => $_SESSION["BBS_priv"]->levelname(),
 		"can_post" => $_SESSION["BBS_priv"]->checkpriv(0, S_POST),
 		"section_menu" => $section_menu,
+		"section_select_options" => $section_select_options,
 		"onshelf" => $onshelf,
 		"hotspots" => $hotspots,
 		"latest" => $latest,

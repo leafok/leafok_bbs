@@ -210,12 +210,29 @@ if (!defined("_BBS_SESSION_INIT_"))
 
 	$BBS_theme_wanted = (isset($_GET["theme"]) ? trim((string) $_GET["theme"]) : "");
 	$BBS_theme_saved = (isset($_SESSION["BBS_theme_name"]) ? $_SESSION["BBS_theme_name"] : "");
+
+	if ($BBS_theme_saved == "" && isset($_COOKIE["BBS_theme"]))
+	{
+		$BBS_theme_saved = trim((string) $_COOKIE["BBS_theme"]);
+	}
+
 	$BBS_theme_choice = theme_select($BBS_theme_wanted, $BBS_theme_saved,
 		(isset($_SERVER["HTTP_USER_AGENT"]) ? (string) $_SERVER["HTTP_USER_AGENT"] : ""));
 
 	if ($BBS_theme_choice != "")
 	{
 		$_SESSION["BBS_theme_name"] = $BBS_theme_choice;
+
+		if ((string) ($_COOKIE["BBS_theme"] ?? "") !== $BBS_theme_choice)
+		{
+			setcookie("BBS_theme", $BBS_theme_choice, array(
+				"expires"	=> time() + 60 * 60 * 24 * 30,
+				"path"		=> "/",
+				"secure"	=> $BBS_session_cookie_params["secure"],
+				"httponly"	=> true,
+				"samesite"	=> "Lax",
+			));
+		}
 	}
 
 	//Keep alive

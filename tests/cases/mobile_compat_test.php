@@ -430,10 +430,35 @@
 			assert_same(0, substr_count($body, 'class="m_flag"'),
 				"and no row carries the desktop's status letters");
 
+			// the icon is a mark as well: it used to open the xml rendering of the topic, which no
+			// browser styles into a page any more
+			assert_same(0, substr_count($body, "tn=xml"), "the row icons carry no link");
+			assert_same($rows, substr_count($body, '<img class="m_art_xml"'),
+				"and every row shows its state as an image: $rows rows");
+
+			// the size the icon keeps is the one its attributes ask for. A width in the rule does not
+			// reserve room for an image, it scales it - which is how the mark grew once the anchor
+			// that used to carry the width was taken away
+			$sheet = (string) file_get_contents(BBS_DIR . "/themes/mobile/css/default.css");
+			$icon_rule = array();
+			$styled = preg_match('/IMG\.m_art_xml\s*\{([^}]*)\}/', $sheet, $icon_rule);
+
+			assert_same(1, $styled, "the sheet still styles the row icon");
+			assert_contains("FLOAT: left", (string) $icon_rule[1], "it still floats beside the title");
+			assert_true(!preg_match('/\bWIDTH:\s*[0-9]/i', (string) $icon_rule[1]),
+				"and it is given no width to be scaled to: " . trim((string) $icon_rule[1]));
+
 			// the three header controls, each one native, and each one a control the page can be
 			// asked with: section, page, topics only or replies too
 			assert_true(preg_match('/<select name="sid"[^>]*onchange="this\.form\.submit\(\)"/', $body) == 1,
 				"the section picker is a select that submits its own form");
+
+			// the picker is named by the link back to the home page rather than by the word 版块, which
+			// is what gave a phone reader a way out of a section they had followed a link into
+			assert_true(preg_match('/<a class="m_label" href="main\.php\?sid=\d+">/', $body) == 1,
+				"the picker is labelled by the link back to the home page");
+			assert_true(str_contains((string) substr($body, 0, (int) strpos($body, "</nav>")), "main.php?sid="),
+				"and it sits in the header row, not in the footer");
 
 			// the shared option list marks nothing, because the desktop marks the current section
 			// with a script after load; a form submitted without a marked option sends whichever line
@@ -743,6 +768,40 @@
 				"and the desktop page keeps the scripts the phone page does without");
 		},
 
+		// the layout a visitor picked is a preference about how the site is shown, not part of the
+		// login: logging out destroys the session, and a reader who had to ask for the other layout on
+		// a device that would not have guessed it must not be put back by that
+		"the layout choice outlives the session it was made in" => function () {
+			$desktop_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36";
+
+			$chosen = bbs_get("main.php?theme=mobile", array("User-Agent: " . $desktop_ua));
+			$cookie = (string) ($chosen["headers"]["set-cookie"] ?? "");
+
+			assert_true(str_contains($cookie, "BBS_theme=mobile"),
+				"picking the phone layout leaves a cookie behind: " . $cookie);
+
+			$after = bbs_get("main.php", array("User-Agent: " . $desktop_ua, "Cookie: BBS_theme=mobile"));
+			assert_contains('class="g_head"', $after["body"],
+				"and the next request from the same desktop browser keeps the layout it chose");
+
+			$fallback = bbs_get("main.php", array("User-Agent: " . $desktop_ua));
+			assert_same(0, substr_count($fallback["body"], 'class="g_head"'),
+				"without the cookie that browser is still given the desktop layout");
+
+			// the value is a name, and a name that no theme answers to cannot be allowed to strand the
+			// reader on a page with no views
+			$bogus = bbs_get("main.php", array("User-Agent: " . $desktop_ua, "Cookie: BBS_theme=bogus"));
+			assert_same(0, substr_count($bogus["body"], 'class="g_head"'),
+				"a cookie naming no registered theme falls back to the desktop");
+			assert_same(0, substr_count($bogus["body"], "Fatal error"),
+				"and the page still renders rather than resolving to no view file");
+
+			$refused = bbs_get("main.php?theme=bogus", array("User-Agent: " . $desktop_ua));
+			assert_true(!str_contains((string) ($refused["headers"]["set-cookie"] ?? ""), "BBS_theme=bogus"),
+				"and an unknown theme in the url is never stored: " .
+				(string) ($refused["headers"]["set-cookie"] ?? ""));
+		},
+
 		// the footer is a theme file now: the views still include the one at bbs/foot.inc.php, which
 		// hands over to the theme's copy when that theme carries one
 		"the footer follows the theme that carries one" => function () {
@@ -793,6 +852,155 @@
 				"a borrowed view under the portal theme ends with the portal footer");
 			assert_same(0, substr_count($portal["body"], '<p align="center">'),
 				"and not with the shared one it used to print");
+		},
+
+		// the phone home page is one column in the order the desktop's three columns are read: who is
+		// asking, what their account may do, the three lists, then the way into a section
+		"the mobile home page is one column of blocks" => function () {
+			$res = bbs_get("main.php?theme=mobile");
+			$body = $res["body"];
+
+			assert_contains('<header class="g_head">', $body, "the phone home view answered");
+			assert_same(0, substr_count($body, 'cols="3"'), "and it is not the desktop's three column table");
+
+			// the seven parts, in order
+			$parts = array('<header class="g_head">', 'class="g_status"', 'class="g_onshelf"',
+				'class="g_hotspots"', 'class="g_latest"', 'class="g_sections"', '<footer class="m_foot">');
+
+			$at = -1;
+
+			foreach ($parts as $part)
+			{
+				$found = strpos($body, $part);
+				assert_true($found !== false, "the home page carries the $part block");
+
+				if ($found !== false)
+				{
+					assert_true($found > $at, "and the $part block comes after the one before it");
+					$at = $found;
+				}
+			}
+
+			// the greeting is the desktop's logic for the same session: a way in for a guest, the name
+			// and a way out for a reader. Compared against the desktop rather than allowed to be
+			// either, because an assertion that accepts both forms cannot notice a swap.
+			$desk = bbs_get("main.php?theme=default");
+
+			$hello = array();
+			preg_match('/<p class="g_hello">.*?<\/p>/s', $body, $hello);
+
+			$desk_welcomed = str_contains($desk["body"], "欢迎回来");
+			$phone_welcomed = str_contains((string) $hello[0], "欢迎回来");
+
+			assert_same($desk_welcomed, $phone_welcomed, "the phone greets the reader as the desktop does");
+			assert_same($desk_welcomed, !str_contains((string) $hello[0], 'href="index.php">登录'),
+				"and offers the way out instead of the way in");
+			assert_same($desk_welcomed ? 1 : 0, substr_count((string) $hello[0], 'href="logout.php"'),
+				"the way out appears exactly when the name does");
+
+			// the lists are the same rows the desktop shows, as list items rather than table rows, and
+			// with no marquee: a phone has no width for a scrolling line and no hover to stop it
+			assert_same(0, substr_count($body, "<marquee"), "nothing scrolls on the phone home page");
+
+			$phone_ids = function (string $class) use ($body) : array {
+				$block = array();
+				preg_match('/<section class="' . $class . '">(.*?)<\/section>/s', $body, $block);
+
+				$ids = array();
+				preg_match_all('/view_article\.php\?id=(\d+)/', (string) $block[1], $ids);
+
+				return $ids[1];
+			};
+
+			$desk_ids = function (string $from, string $until) use ($desk) : array {
+				$start = strpos($desk["body"], $from);
+				$ids = array();
+
+				if ($start === false)
+				{
+					return $ids;
+				}
+
+				$next = ($until == "") ? false : strpos($desk["body"], $until, $start);
+				$slice = ($next === false) ? substr($desk["body"], $start) : substr($desk["body"], $start, $next - $start);
+
+				preg_match_all('/view_article\.php\?id=(\d+)/', $slice, $ids);
+
+				return $ids[1];
+			};
+
+			// the block titles are used only to cut the desktop's middle column into its three blocks;
+			// what is compared is which articles each side offers
+			assert_same($desk_ids("本站热点", "最新发帖"), $phone_ids("g_hotspots"),
+				"the phone shows the same hot posts as the desktop");
+			assert_same($desk_ids("最新发帖", 'width="15%"'), $phone_ids("g_latest"),
+				"and the same newest posts");
+			assert_same(count($phone_ids("g_onshelf")),
+				substr_count($desk["body"], "[20"), "and as many notices as the desktop put in its bar");
+
+			assert_true(count($phone_ids("g_latest")) > 0,
+				"the newest posts are not an empty block: " . count($phone_ids("g_latest")));
+
+			// the sections are offered by a picker that submits itself. The row it shows is the hint
+			// row rather than the section being read - marking the current section would leave that one
+			// choice that fires no change, and a reader who wants the section this page is about would
+			// tap it and stay where they are - and that shown row is itself unchoosable, so the reader
+			// can never be left sitting on a value that names no section
+			$block = array();
+			preg_match('/<section class="g_sections">.*?<\/section>/s', $body, $block);
+
+			assert_true(preg_match('/<form action="list\.php" method="get">/', (string) $block[0]) == 1,
+				"the picker asks the section list");
+			assert_true(preg_match('/<select name="sid" onchange="this\.form\.submit\(\)">/', (string) $block[0]) == 1,
+				"and submits itself on a change");
+			assert_true(str_contains((string) $block[0], '<option value="" disabled selected>'),
+				"its default is the hint row, unchoosable and naming no section");
+
+			$marked = array();
+			preg_match_all('/<option value="([^"]*)"([^>]*)>/', (string) $block[0], $marked);
+
+			$wrong = array();
+			$defaults = 0;
+
+			foreach ($marked[1] as $i => $value)
+			{
+				$attrs = $marked[2][$i];
+
+				if ($value === "" || intval($value) <= 0)
+				{
+					// every row that names no section is out of reach, the shown default included: a
+					// disabled option may still be the one a select displays, and a form that is
+					// submitted while it shows sends no sid at all
+					if (!str_contains($attrs, "disabled"))
+					{
+						array_push($wrong, "value \"" . $value . "\" names no section and is still choosable");
+					}
+
+					if (str_contains($attrs, "selected"))
+					{
+						$defaults++;
+					}
+				}
+				else if (str_contains($attrs, "selected"))
+				{
+					array_push($wrong, "value " . $value . " is a section marked selected, which would make " .
+						"it unenterable from this page");
+				}
+			}
+
+			assert_same(array(), $wrong, implode("; ", $wrong));
+			assert_same(1, $defaults, "exactly one row is shown as the default: $defaults");
+			assert_true(count($marked[1]) >= 2, "the picker offers the sections: " . count($marked[1]) . " rows");
+
+			assert_same(0, substr_count($body, "<script"), "the page carries no script at all");
+
+			$sid = array();
+			assert_true(preg_match('/list\.php\?sid=(\d+)/', $desk["body"], $sid) == 1,
+				"the desktop home page names a section to compare with");
+
+			// the footer is the theme's, shared with the other phone pages
+			assert_contains('class="m_switch"', $body, "the phone footer offers the other layout");
+			assert_contains('class="m_cost"', $body, "and reports what the request cost");
 		},
 
 		// the header is one line: the controls and the page row share it, so the list starts higher.

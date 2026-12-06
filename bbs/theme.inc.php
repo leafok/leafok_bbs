@@ -40,12 +40,14 @@ if (!defined("_BBS_THEME_INIT_"))
 		"gen_ex" => array(
 			"view/view_article" => "gen_ex_article.view.php",
 		),
-		// a phone gets its own list and article views, because the desktop list is a five column grid
-		// whose columns are also its sort controls and the desktop article page is a table of two
-		// columns per reply; every other view is still borrowed from default, which the per-key
-		// fallback above makes safe, so the rest of the mobile layout stays a css concern
+		// a phone gets its own views for the screens whose desktop shape is a table - the list is a
+		// five column grid whose columns are also its sort controls, the article page is a table of two
+		// columns per reply and the home page is three columns side by side; every other view is still
+		// borrowed from default, which the per-key fallback above makes safe, so the rest of the mobile
+		// layout stays a css concern
 		"mobile" => array(
 			"css/default" => "css/default.css",
+			"view/main" => "main.view.php",
 			"view/list" => "list.view.php",
 			"view/view_article" => "view_article.view.php",
 		),

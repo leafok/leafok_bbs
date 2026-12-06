@@ -420,9 +420,14 @@ INPUT[type=checkbox]
 	HEIGHT: 22px;
 }
 
-SPAN.m_label
+/* the list header names its picker with the link back to the home page, so the name is a target like
+   the control beside it rather than a word to aim at */
+A.m_label
 {
+	DISPLAY: inline-block;
+	PADDING: 6px 4px;
 	COLOR: #909090;
+	TEXT-DECORATION: none;
 }
 
 P.m_pages
@@ -444,12 +449,14 @@ ARTICLE.m_art
 	OVERFLOW: hidden;
 }
 
-A.m_art_xml
+/* the status icon is a mark, not a link: it floats so the title keeps the line beside it. The size
+   stays the one the attributes ask for - a width here would scale the image rather than reserve
+   room for it, which is what made the icon grow when the anchor around it went away - and the right
+   margin keeps the 26px column the title used to start after */
+IMG.m_art_xml
 {
 	FLOAT: left;
-	WIDTH: 26px;
-	TEXT-ALIGN: center;
-	PADDING: 6px 0;
+	MARGIN: 6px 5px 0 5px;
 }
 
 /* a heading is still a heading to anything reading the document for its structure, and a list row
@@ -666,4 +673,93 @@ SPAN.a_trans
 {
 	MARGIN-RIGHT: 4px;
 	COLOR: red;
+}
+
+/* themes/mobile/main.view.php: the phone home page is one column - who is reading, what the account
+   may do, the three lists the desktop keeps in its middle column, and the section picker the section
+   pages share with the list header. */
+HEADER.g_head
+{
+	PADDING: 4px 0 6px;
+	BORDER-BOTTOM: #d0d3f0 2px solid;
+}
+
+P.g_hello
+{
+	MARGIN: 0;
+	COLOR: green;
+}
+
+SPAN.g_user
+{
+	COLOR: blue;
+}
+
+SECTION.g_status
+{
+	PADDING: 4px 0;
+	BORDER-BOTTOM: #d0d3f0 1px solid;
+}
+
+H2.g_block
+{
+	MARGIN: 0;
+	PADDING: 4px 0;
+	FONT-SIZE: 15px;
+	FONT-FAMILY: 楷体;
+	COLOR: orange;
+}
+
+H2.g_block IMG
+{
+	MARGIN-LEFT: 4px;
+	VERTICAL-ALIGN: middle;
+}
+
+P.g_level
+{
+	MARGIN: 0;
+	COLOR: blue;
+}
+
+P.g_note
+{
+	MARGIN: 0;
+	COLOR: #909090;
+}
+
+UL.g_list
+{
+	MARGIN: 0;
+	PADDING: 0;
+	LIST-STYLE: none;
+}
+
+LI.g_item
+{
+	PADDING: 2px 0;
+	BORDER-BOTTOM: #f0f3fa 1px solid;
+	COLOR: blue;
+}
+
+LI.g_item TIME
+{
+	MARGIN-RIGHT: 4px;
+	FONT-SIZE: 13px;
+	COLOR: #909090;
+}
+
+SPAN.g_from
+{
+	MARGIN-RIGHT: 4px;
+	FONT-SIZE: 13px;
+	COLOR: #909090;
+}
+
+FORM.g_sections
+{
+	PADDING: 8px 0;
+	DISPLAY: flex;
+	ALIGN-ITEMS: center;
+	GAP: 6px;
 }

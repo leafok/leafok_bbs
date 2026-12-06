@@ -35,6 +35,10 @@
 
 	$css_file = get_theme_file('css/default');
 
+	// the picker under the list is built over the shared option list, whose separator rows are
+	// ordinary options; section_list_choices() is what keeps a reader from landing on one
+	$section_options = section_list_choices((string) $result_set["data"]["section_select_options"]);
+
 	$top_right_info = "";
 	if ($_SESSION["BBS_uid"] == 0)
 	{
@@ -423,7 +427,7 @@
 			<td width="25%" align="right">
 				<form action="" method="get" id="change_section" name="change_section">
 					<select size="1" id="sid" name="sid" onchange="ch_sect(this.value);">
-						{$result_set["data"]["section_select_options"]}
+						{$section_options}
 					</select>
 				</form>
 			</td>

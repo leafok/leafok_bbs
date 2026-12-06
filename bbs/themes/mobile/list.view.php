@@ -132,7 +132,7 @@
 	}
 
 	echo <<<HTML
-				<label class="m_section"><span class="m_label">版块</span>
+				<label class="m_section"><a class="m_label" href="main.php?sid={$data['sid']}">{$BBS_name}</a>
 					<select name="sid" onchange="this.form.submit()">
 						{$section_options}
 					</select>
@@ -165,7 +165,7 @@
 
 		echo <<<HTML
 			<article class="m_art">
-				<a class="m_art_xml" href="view_article.php?tn=xml&amp;rpp=20&amp;id={$article['aid']}&amp;ex={$data['ex']}#{$article['aid']}" title="以精华格式阅读"><img src="images/{$status_pic}" width="16" height="16" alt="状态"></a>
+				<img class="m_art_xml" src="images/{$status_pic}" width="16" height="16" alt="状态">
 				<h2 class="m_art_title"><a class="s0" href="view_article.php?id={$article['aid']}&amp;ex={$data['ex']}#{$article['aid']}" title="文章长度：{$article['length']}字">
 					<img src="images/expression/{$article['icon']}.gif" width="16" height="16" alt="">{$transship_info}{$title}</a></h2>
 				<p class="m_art_by"><a class="s2" href="view_user.php?uid={$article['uid']}" onclick="return {$user_viewable}" title="{$name_alt}">{$name}</a>

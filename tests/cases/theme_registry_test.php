@@ -183,7 +183,7 @@
 			global $BBS_theme_set;
 
 			assert_true(isset($BBS_theme_set["mobile"]), "mobile is a registered theme");
-			assert_same(array("css/default", "view/list", "view/view_article"),
+			assert_same(array("css/default", "view/main", "view/list", "view/view_article"),
 				array_keys($BBS_theme_set["mobile"]),
 				"and it registers a stylesheet and the views that needed a different shape");
 

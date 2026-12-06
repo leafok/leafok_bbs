@@ -105,7 +105,7 @@ window.addEventListener("load", () => {
 			<td>
 			    <select size="1" name="sid">
 					<option value="0">----所有版块----</option>
-					<?= $result_set["data"]["section_select_options"]; ?>
+					<?= section_list_choices((string) $result_set["data"]["section_select_options"], true); ?>
 				</select>
 			</td>
 			<td>
