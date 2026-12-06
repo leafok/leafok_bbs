@@ -863,6 +863,26 @@
 			assert_contains('<header class="g_head">', $body, "the phone home view answered");
 			assert_same(0, substr_count($body, 'cols="3"'), "and it is not the desktop's three column table");
 
+			// two of the five block headings carry the mark the desktop prints, and an img is not
+			// silently harmless when it has nothing to show: an empty source or a missing file both
+			// draw the browser's broken-image placeholder in the heading
+			assert_same(0, substr_count($body, 'src=""'), "no heading is given an img with no source");
+
+			$marks = array();
+			preg_match_all('/<h2 class="g_block">([^<]*)<img src="([^"]+)"/', $body, $marks);
+
+			assert_same(2, count($marks[2]), "two blocks carry a mark: " . implode(",", $marks[1]));
+
+			foreach ($marks[2] as $i => $src)
+			{
+				assert_true(is_file(BBS_DIR . "/" . $src),
+					"the mark beside " . trim($marks[1][$i]) . " is a file that exists: " . $src);
+			}
+
+			// and the marks are not square (14x17 and 33x16 as served), so a size on the tag is a
+			// distortion rather than a layout hint - the desktop asks for none
+			assert_same(0, preg_match_all('/<h2 class="g_block">[^<]*<img [^>]*width=/', $body),
+				"no mark is given a width to be squeezed into");
 			// the seven parts, in order
 			$parts = array('<header class="g_head">', 'class="g_status"', 'class="g_onshelf"',
 				'class="g_hotspots"', 'class="g_latest"', 'class="g_sections"', '<footer class="m_foot">');

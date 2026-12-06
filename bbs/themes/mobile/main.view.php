@@ -76,9 +76,16 @@
 	{
 		list($title, $mark, $rows) = $block;
 
+		if (count($rows) == 0)
+		{
+			continue;
+		}
+
+		$mark_img = ($mark == "") ? "" : '<img src="' . $mark . '" alt="">';
+
 		echo <<<HTML
 			<section class="g_{$name}">
-				<h2 class="g_block">{$title}<img src="{$mark}" width="16" height="16" alt=""></h2>
+				<h2 class="g_block">{$title}{$mark_img}</h2>
 				<ul class="g_list">
 		HTML;
 
