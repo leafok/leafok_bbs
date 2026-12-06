@@ -381,7 +381,7 @@ NAV.m_bar FORM
 {
 	DISPLAY: flex;
 	FLEX-WRAP: wrap;
-	FLEX: 1 1 auto;
+	FLEX: 1 1 0;
 	MIN-WIDTH: 0;
 	ALIGN-ITEMS: center;
 	GAP: 6px;

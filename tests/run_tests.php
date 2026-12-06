@@ -85,14 +85,14 @@
 	}
 
 	// Single HTTP GET without following redirects; returns status, headers and body.
-	function bbs_http(string $url, int $timeout = 5) : array | null
+	function bbs_http(string $url, int $timeout = 5, array $headers = array()) : array | null
 	{
 		$context = stream_context_create(array("http" => array(
 			"method"			=> "GET",
 			"follow_location"	=> 0,
 			"ignore_errors"		=> true,
 			"timeout"			=> $timeout,
-			"header"			=> "User-Agent: fenglin-bbs-tests/1.0\r\n",
+			"header"			=> array_merge(array("User-Agent: fenglin-bbs-tests/1.0"), $headers),
 		)));
 
 		$body = @file_get_contents($url, false, $context);
@@ -142,10 +142,10 @@
 		}
 	}
 
-	function bbs_get(string $path) : array
+	function bbs_get(string $path, array $headers = array()) : array
 	{
 		bbs_server();
-		$res = bbs_http(BBS_TEST_BASE . "/" . ltrim($path, "/"));
+		$res = bbs_http(BBS_TEST_BASE . "/" . ltrim($path, "/"), 5, $headers);
 		if ($res === null)
 		{
 			fail_test("request failed: $path");

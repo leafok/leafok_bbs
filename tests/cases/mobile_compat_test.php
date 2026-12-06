@@ -128,13 +128,51 @@
 
 			assert_same("<!DOCTYPE html>", substr($res["body"], 0, 15), "$article begins with the doctype");
 
+			// a client that does not name html in its Accept gets the document, which is what a feed
+			// reader or a script reads - and the test client sends no Accept, so this is the shape it
+			// sees. Asserted rather than skipped: an xml answer turning into a page is the failure this
+			// line exists for, and a skip would hide it.
 			$feed = bbs_get($article . "&tn=xml");
-			if (str_contains($feed["body"], "<html"))
-			{
-				skip_test("this deployment renders the xml theme as a page");
-			}
-			assert_same("<?xml", substr($feed["body"], 0, 5), "the xml theme still emits a feed");
+			assert_same("<?xml", substr($feed["body"], 0, 5), "the xml theme still emits the document");
+			assert_same("text/xml", substr((string) ($feed["headers"]["content-type"] ?? ""), 0, 8),
+				"and calls it xml");
 			assert_not_contains("<!DOCTYPE", $feed["body"], "and no doctype is mixed into it");
+			assert_contains("xml-stylesheet", $feed["body"],
+				"and the stylesheet instruction stays for a client that can run it itself");
+
+			// the instruction's pseudo attributes are quoted the way the XML specification requires
+			// (the same rule the declaration above follows), and version is not one of them - the only
+			// ones xml-stylesheet defines are type, href, title, media and charset. The version check
+			// comes first so that it is the message an added version produces, rather than the quote
+			// count that added quotes would trip.
+			$pi = array();
+			assert_true(preg_match('/<\?xml-stylesheet (.*?)\?>/', $feed["body"], $pi) == 1,
+				"the instruction is a processing instruction that closes itself");
+
+			assert_true(!str_contains((string) $pi[1], "version"),
+				"no version pseudo attribute, which the instruction does not define: " . $pi[1]);
+			assert_same(0, substr_count((string) $pi[1], "'"),
+				"and nothing single quoted: " . $pi[1]);
+			assert_true(preg_match('/^type="text\/xsl" href="[^"]+"$/', (string) $pi[1]) == 1,
+				"the instruction is exactly type and href, each double quoted: " . $pi[1]);
+
+			// a browser gets the same document already transformed server side: Chrome 158 stopped
+			// applying XSLT in November 2026, so the instruction above reaches nothing there but raw
+			// tags and its own warning line
+			$styled = bbs_get($article . "&tn=xml",
+				array("Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"));
+			assert_same("text/html", substr((string) ($styled["headers"]["content-type"] ?? ""), 0, 9),
+				"a browser asking for the xml theme is answered with html");
+			assert_contains("<!DOCTYPE html>", substr($styled["body"], 0, 20),
+				"and the page fixes still run over the transformed document");
+			assert_not_contains("xml-stylesheet", $styled["body"],
+				"and the instruction is gone with the client that cannot use it");
+
+			// raw=1 is the way back to the document from a browser, so the negotiation is a choice and
+			// not a dead end for anything that wants the xml anyway
+			$raw = bbs_get($article . "&tn=xml&raw=1",
+				array("Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"));
+			assert_same("<?xml", substr($raw["body"], 0, 5), "and raw=1 still asks for the document");
 		},
 
 		// a page that captures its own output has to install the theme filter BEFORE the capture:
@@ -495,6 +533,44 @@
 			assert_contains('cols="5"', $desk["body"], "the desktop list is still the five column grid");
 			assert_same(0, substr_count($desk["body"], '<article class="m_art">'),
 				"and the phone markup does not leak into it");
+		},
+
+		// the header is one line: the controls and the page row share it, so the list starts higher.
+		// What decides that is the flex basis - a select sizes itself to its longest option, and an
+		// auto basis lets that option claim the whole line and push the arrows below it
+		"the mobile header keeps the page row on its line" => function () {
+			$css = (string) file_get_contents(BBS_DIR . "/themes/mobile/css/default.css");
+
+			$rule = function (string $selector) use ($css) : string {
+				$at = strpos($css, $selector);
+				if ($at === false)
+				{
+					return "";
+				}
+
+				$open = strpos($css, "{", $at);
+				$close = $open === false ? false : strpos($css, "}", $open);
+
+				return ($open === false || $close === false) ? "" : substr($css, $at, $close + 1 - $at);
+			};
+
+			$nav = $rule("NAV.m_bar\n");
+			assert_contains("DISPLAY: flex", $nav, "the header row is a flex line");
+
+			$form = $rule("NAV.m_bar FORM");
+			assert_contains("FLEX: 1 1 0", $form, "the form takes what the arrows leave, not what its options ask");
+			assert_contains("MIN-WIDTH: 0", $form, "and may be squeezed below its content to keep them beside it");
+
+			$pages = $rule("P.m_pages");
+			assert_contains("MARGIN: 0", $pages, "the page row carries no top margin that would widen the gap it lost");
+			assert_contains("FLEX: 0 0 auto", $pages, "and keeps its own width rather than being squeezed");
+
+			$label = $rule("NAV.m_bar LABEL");
+			assert_contains("FLEX: 0 1 auto", $label, "a label shrinks with the row but does not grow on its own");
+
+			$section = $rule("NAV.m_bar LABEL.m_section");
+			assert_contains("FLEX: 1 1 0", $section,
+				"and the picker's label is the exception, written with the selector that outranks the rule above");
 		},
 
 		// the desktop pages get their width from the width="1050" attributes, and the mobile sheet
