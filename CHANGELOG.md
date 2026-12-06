@@ -2,36 +2,44 @@
 
 Chinese version: [CHANGELOG.zh_CN.md](CHANGELOG.zh_CN.md)
 
+## December 2026
+
+- Added a mobile theme with main, list and article views
+
 ## November 2026
 
-- Security fixes
-- Bug fixes
+- Fixed SQL injection in favorites, messages, user and upload handling
+- Refactored web pages to render through the theme layer
+
+## October 2026
+
+- Forced re-login after a password change
 
 ## September 2026
 
-- Bug fixes in IP masking, UTF-8 string processing and directory removal
+- Fixed bugs in IP masking, UTF-8 string processing and directory removal
 
 ## January 2026
 
-- Docker container deployment support
-- Integrate with Apache Solr to support full-text advanced search
+- Added Docker container deployment support
+- Integrated Apache Solr to provide full-text advanced search
 
 ## November 2025
 
-- Refactored LML (Lightweight Markup Language) renderer with new implementation
+- Refactored the LML (Lightweight Markup Language) renderer with a new implementation
 - Minor enhancements and bug fixes
 
 ## June 2025
 
-- Database schema changes for LBBS (terminal server version)
+- Updated the database schema for LBBS (terminal server version)
 - Minor enhancements and bug fixes
 
 ## April 2025
 
-- Replaced MyISAM storage engine with InnoDB
+- Replaced the MyISAM storage engine with InnoDB
 - Migrated from GBK to UTF-8 encoding for both data and web pages
 - Separated backend logic and web view for major features
-- Added user timezone setting
+- Added a user timezone setting
 - Added theme support for major features
 - Multiple feature enhancements and bug fixes
 
