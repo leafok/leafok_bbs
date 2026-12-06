@@ -92,13 +92,6 @@
 		},
 		(string) $data["section_select_options"]);
 
-	// the footer's three lines: which layout is in use and the link out of it, who owns the
-	// software, and what this request cost - the same figures the shared footer prints
-	$switch_links = theme_switch_links();
-	$page_cost = round((microtime(true) - $_SERVER["REQUEST_TIME_FLOAT"]) * 1000, 2);
-	$lml_cost = (defined("_BBS_LML_LIB_") && isset($lml_total_exec_duration) && $lml_total_exec_duration > 0) ?
-		("，LML渲染使用" . round($lml_total_exec_duration * 1000, 2) . "毫秒") : "";
-
 	// the step is two arrows and the count between them: the words 上一页 and 下一页 cost more width
 	// than the row has, and the count says the same thing in four characters
 	$prev_link = ($data["page"] > 1) ?
@@ -183,11 +176,12 @@
 
 	echo <<<HTML
 	</main>
-	<footer class="m_foot">
-		<p class="m_switch">{$switch_links}</p>
-		<p class="m_copy">Copyright &copy; {$BBS_copyright_duration} <a class="s8" href="/">{$BBS_name}({$BBS_host_name})</a> All Rights Reserved</p>
-		<p class="m_cost">页面运行使用{$page_cost}毫秒{$lml_cost}</p>
-	</footer>
+	HTML;
+
+	// the footer is the theme's own file, shared with the phone article page
+	include __DIR__ . "/foot.inc.php";
+
+	echo <<<HTML
 	</body>
 	</html>
 	HTML;

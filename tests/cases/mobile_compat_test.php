@@ -688,7 +688,7 @@
 			// the footer walks the replies: the same two arrows the list header uses, over the state
 			// this page was asked with
 			$pages = array();
-			assert_true(preg_match('/class="a_pages">.*?(\d+)\/(\d+).*?\/p>/s', $body, $pages) == 1,
+			assert_true(preg_match('/class="a_pages">.*?(\d+)\/(\d+).*?<\/nav>/s', $body, $pages) == 1,
 				"the footer says which page of replies this is");
 
 			// the fixture was chosen so that this holds; asserted, because every arrow check below
@@ -719,6 +719,21 @@
 			assert_same(0, substr_count($body, "<script"),
 				"and the page needs no script to be walked");
 
+			// under the steps comes the theme footer, the same one the list page ends with
+			assert_contains('<footer class="m_foot">', $body, "the article page ends with the phone footer");
+			assert_true(strpos($body, 'class="a_pages"') < strpos($body, '<footer class="m_foot">'),
+				"and the steps come above it, not after it");
+
+			foreach (array('class="m_switch"', 'class="m_copy"', 'class="m_cost"') as $line)
+			{
+				assert_contains($line, $body, "the phone footer carries the $line line on this page too");
+			}
+
+			assert_contains("theme=default", substr($body, (int) strpos($body, 'class="m_switch"')),
+				"and offers the other layout from this topic");
+			assert_same(0, substr_count($body, '<p align="center">'),
+				"the shared footer is not printed alongside it");
+
 			// the desktop page is what every other theme borrows; the same request there still renders
 			// its own cards count in its own table
 			$desk = bbs_get($article . "&theme=default");
@@ -726,6 +741,58 @@
 				"the phone shows the same number of articles as the desktop for this request");
 			assert_true(substr_count($desk["body"], "<script") > 0,
 				"and the desktop page keeps the scripts the phone page does without");
+		},
+
+		// the footer is a theme file now: the views still include the one at bbs/foot.inc.php, which
+		// hands over to the theme's copy when that theme carries one
+		"the footer follows the theme that carries one" => function () {
+			$foot = (string) file_get_contents(BBS_DIR . "/foot.inc.php");
+
+			// the name is what a request can influence, so it is only ever looked up in the registry
+			// before it is used as a directory
+			assert_true(str_contains($foot, 'isset($BBS_theme_set[$BBS_theme_current])'),
+				"the shared footer only accepts a registered theme name");
+			assert_true(preg_match('/themes\/" \. \$BBS_theme_current \. "\/foot\.inc\.php/', $foot) == 1,
+				"and the path is built from that name alone");
+
+			foreach (array("mobile" => BBS_DIR . "/themes/mobile/foot.inc.php",
+				"portal" => BBS_DIR . "/themes/portal/foot.inc.php") as $theme => $file)
+			{
+				assert_true(is_file($file), $theme . " carries a footer of its own");
+			}
+
+			assert_true(!is_file(BBS_DIR . "/themes/default/foot.inc.php"),
+				"the default theme does not, so it keeps the shared one");
+
+			$desk = bbs_get("main.php");
+			assert_contains('<p align="center">', $desk["body"], "a desktop page gets the shared footer");
+			assert_same(0, substr_count($desk["body"], 'class="m_foot"'), "and no phone footer leaks into it");
+
+			$sections = array();
+			preg_match('/list\.php\?sid=(\d+)/', $desk["body"], $sections);
+
+			if (count($sections) < 2)
+			{
+				skip_test("main.php lists no section for an anonymous visitor");
+			}
+
+			$list = bbs_get("list.php?sid=" . $sections[1] . "&theme=mobile");
+			assert_contains('<footer class="m_foot">', $list["body"], "a phone list page ends with the phone footer");
+			assert_same(0, substr_count($list["body"], '<p align="center">'),
+				"and does not print the shared footer as well");
+
+			// a portal page that borrows a desktop view is still a portal page, and the split is what
+			// makes its footer the portal's
+			$portal = bbs_get("main.php?theme=portal");
+			if (!str_contains($portal["body"], "<html"))
+			{
+				skip_test("main.php did not answer as a portal page");
+			}
+
+			assert_contains("All rights reserved", $portal["body"],
+				"a borrowed view under the portal theme ends with the portal footer");
+			assert_same(0, substr_count($portal["body"], '<p align="center">'),
+				"and not with the shared one it used to print");
 		},
 
 		// the header is one line: the controls and the page row share it, so the list starts higher.

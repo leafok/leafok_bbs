@@ -1,4 +1,30 @@
 <?php
+	// The page footer. A theme may carry a copy of this file next to its own views; when the page
+	// being rendered is in such a theme, that copy is the footer and nothing below is printed. The
+	// views keep including this one, so the split costs them nothing.
+	global $BBS_theme_set;
+	global $BBS_theme_current;
+
+	$foot_theme_file = "";
+
+	// only a registered theme is looked for, because the name is what a request can influence
+	if (isset($BBS_theme_set[$BBS_theme_current]))
+	{
+		$foot_theme_file = __DIR__ . "/themes/" . $BBS_theme_current . "/foot.inc.php";
+
+		if (!is_file($foot_theme_file))
+		{
+			$foot_theme_file = "";
+		}
+	}
+
+	if ($foot_theme_file != "")
+	{
+		include $foot_theme_file;
+
+		return;
+	}
+
 	echo <<<HTML
 	<p align="center">
 	HTML;

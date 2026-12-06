@@ -650,14 +650,10 @@ ARTICLE.a_deleted DIV.a_body
 	COLOR: #909090;
 }
 
-FOOTER.a_foot
+/* the reply steps sit above the theme footer, which is shared with the list page */
+NAV.a_pages
 {
-	PADDING: 10px 0;
-}
-
-P.a_pages
-{
-	MARGIN: 0;
+	PADDING: 8px 0 0;
 	TEXT-ALIGN: center;
 }
 

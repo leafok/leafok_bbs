@@ -130,9 +130,17 @@
 
 	echo <<<HTML
 	</main>
-	<footer class="a_foot">
-		<p class="a_pages">{$prev_link} {$data['page']}/{$data['page_total']} {$next_link}</p>
-	</footer>
+	HTML;
+
+	// the replies are walked with the same two arrows the list header uses, and the theme's footer -
+	// which layout this is, who owns the software, what the request cost - follows under them
+	echo <<<HTML
+		<nav class="a_pages">{$prev_link} {$data['page']}/{$data['page_total']} {$next_link}</nav>
+	HTML;
+
+	include __DIR__ . "/foot.inc.php";
+
+	echo <<<HTML
 	</body>
 	</html>
 	HTML;
