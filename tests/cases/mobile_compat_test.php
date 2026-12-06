@@ -535,6 +535,199 @@
 				"and the phone markup does not leak into it");
 		},
 
+		// the phone article page is a column of cards: the same number of them as the desktop renders
+		// for the same request, each in three parts, with the way back above and the way to the next
+		// page of replies below
+		"the mobile article view renders the topic as cards" => function () {
+			// the fixture is chosen by property, not by what happens to be first in a list: a topic
+			// with five replies is six articles, which is more than one page at five per page, so the
+			// paging assertions below always run instead of quietly disabling themselves on an
+			// unanswered post. The candidates come from what this deployment lists for an anonymous
+			// visitor - the desktop list prints the reply count of every row - rather than from the
+			// database, because the newest heavily answered topics are not necessarily readable
+			// without logging in, and guessing that in sql is not the same as asking the page.
+			$aid = "";
+
+			$sections = array();
+			preg_match_all('/list\.php\?sid=(\d+)/', bbs_get("main.php")["body"], $sections);
+
+			foreach (array_unique($sections[1]) as $sid)
+			{
+				$rows = explode('<tr height="30">', bbs_get("list.php?sid=" . $sid . "&theme=default")["body"]);
+
+				foreach ($rows as $row)
+				{
+					$link = array();
+
+					if (preg_match('/view_article\.php\?id=(\d+)/', $row, $link) != 1)
+					{
+						continue;
+					}
+
+					$count = array();
+
+					if (preg_match('/class="favor">\s*(\d+)\s*\//', $row, $count) != 1 || intval($count[1]) < 5)
+					{
+						continue;
+					}
+
+					$aid = $link[1];
+					break;
+				}
+
+				if ($aid != "")
+				{
+					break;
+				}
+			}
+
+			if ($aid == "")
+			{
+				skip_test("no section lists a topic with five replies to an anonymous visitor");
+			}
+
+			$article = "view_article.php?id=" . $aid . "&rpp=5";
+
+			$card = bbs_get($article . "&theme=mobile");
+			assert_same(200, $card["status"], "the phone article page answers for topic $aid");
+
+			$body = $card["body"];
+
+			assert_contains('<header class="a_head">', $body, "the phone article view answered");
+			assert_same(0, substr_count($body, 'class="content_normal"'),
+				"and it is not the desktop table wearing the phone stylesheet");
+
+			$cards = substr_count($body, '<article class="a_art');
+			assert_true($cards >= 2, "this page carries more than one card, so the counts below are not " .
+				"one card agreeing with itself: $cards");
+
+			assert_same($cards, substr_count($body, 'class="a_who"'),
+				"every card has the part naming its author: $cards cards");
+			assert_same($cards, substr_count($body, 'class="a_title"'),
+				"the part carrying its title and time");
+			assert_same($cards, substr_count($body, 'class="a_body"'),
+				"and the part carrying its text");
+			assert_same($cards, substr_count($body, "<time datetime=\""),
+				"the time is a time element in every card");
+			assert_same($cards, substr_count($body, 'class="a_level"'),
+				"and the level is printed in every card");
+
+			// the header is the way back and the way to the neighbours, on the desktop's own targets
+			assert_true(preg_match('/<a class="s2" href="list\.php\?sid=\d+&amp;ex=\d+">/', $body) == 1,
+				"the header links back to the section list it came from");
+
+			$nav = array();
+
+			// lazy, because the paging links further down the page carry this very topic's id: a
+			// greedy match would read them as part of the neighbour line and report a link to itself
+			preg_match('/<p class="a_nav">.*?<\/p>/s', $body, $nav);
+
+			// the neighbours are the point of the line: it must not offer this topic back, and it must
+			// not offer id=0, which is what an absent neighbour looks like if the guard is dropped
+			assert_same(0, substr_count((string) $nav[0], 'view_article.php?id=' . $aid),
+				"and it never links back to this very topic");
+			assert_same(0, substr_count((string) $nav[0], 'view_article.php?id=0'),
+				"and it prints no link for a neighbour that does not exist");
+
+			// that check cannot bite on a topic with neighbours on both sides, so the two edges are
+			// asked as well. The newest topic of the section has no next one - the first row of a list
+			// sorted by posting time is that topic, and it is anonymous by construction because the
+			// list is what an anonymous visitor was shown.
+			$links = array();
+			preg_match_all('/view_article\.php\?id=(\d+)/',
+				bbs_get("list.php?sid=" . $sid . "&theme=default&sort=topic&rpp=5")["body"], $links);
+
+			if (count($links[1]) > 0)
+			{
+				$edge = bbs_get("view_article.php?id=" . $links[1][0] . "&theme=mobile");
+				$edge_nav = array();
+				preg_match('/<p class="a_nav">.*?<\/p>/s', $edge["body"], $edge_nav);
+
+				assert_same(0, substr_count((string) $edge_nav[0], 'view_article.php?id=0'),
+					"the newest topic of the section is offered no link to a next that is not there");
+			}
+
+			// the other side is asked where the property guarantees it: the oldest topic an anonymous
+			// visitor may read has no smaller readable one in its section, so a dropped guard would
+			// print id=0 on it. The candidates come from the database in ascending order and are
+			// asked, because the forum's oldest post is in a section that is not open to guests.
+			$oldest_probe = array();
+			exec(escapeshellarg(PHP_BINARY) . " -r " . escapeshellarg(
+				'chdir(' . var_export(BBS_DIR, true) . '); ' .
+				'require ' . var_export(BBS_ROOT . "/lib/db_open.inc.php", true) . '; ' .
+				'$rs = mysqli_query($db_conn, "SELECT AID FROM bbs WHERE TID = 0 AND visible ORDER BY AID ASC LIMIT 25"); ' .
+				'$ids = array(); while ($rs && ($row = mysqli_fetch_row($rs))) { array_push($ids, intval($row[0])); } ' .
+				'echo implode(",", $ids);') . " 2>/dev/null", $oldest_probe);
+
+			$oldest_ids = array_filter(explode(",", trim(implode("", $oldest_probe))), "ctype_digit");
+			$oldest = "";
+
+			foreach ($oldest_ids as $candidate)
+			{
+				$try = bbs_get("view_article.php?id=" . $candidate . "&theme=mobile");
+
+				if ($try["status"] == 200 && str_contains($try["body"], '<p class="a_nav">'))
+				{
+					$oldest = $candidate;
+					break;
+				}
+			}
+
+			if ($oldest == "")
+			{
+				skip_test("none of the " . count($oldest_ids) . " oldest visible topics answers an anonymous visitor");
+			}
+
+			$edge = bbs_get("view_article.php?id=" . $oldest . "&theme=mobile");
+			$edge_nav = array();
+			preg_match('/<p class="a_nav">.*?<\/p>/s', $edge["body"], $edge_nav);
+
+			assert_same(0, substr_count((string) $edge_nav[0], 'view_article.php?id=0'),
+				"the oldest topic an anonymous visitor may read (id $oldest) is offered no link to a previous that is not there");
+
+			// the footer walks the replies: the same two arrows the list header uses, over the state
+			// this page was asked with
+			$pages = array();
+			assert_true(preg_match('/class="a_pages">.*?(\d+)\/(\d+).*?\/p>/s', $body, $pages) == 1,
+				"the footer says which page of replies this is");
+
+			// the fixture was chosen so that this holds; asserted, because every arrow check below
+			// turns itself off on a single page topic
+			assert_true(intval($pages[2]) >= 2,
+				"and the topic has more than one page of replies, so the arrows are exercised: " .
+				$pages[1] . "/" . $pages[2]);
+
+			$at_first = intval($pages[1]) <= 1;
+			$at_last = intval($pages[1]) >= intval($pages[2]);
+
+			// the topic neighbours use the same rel names, so a step is counted by the page parameter
+			// only its own link carries
+			$steps = array();
+			preg_match_all('/rel="prev" href="view_article\.php\?[^"]*page=\d+/', $body, $steps);
+			assert_same($at_first ? 0 : 1, count($steps[0]),
+				"a step back is a link exactly when there is a page before");
+
+			preg_match_all('/rel="next" href="view_article\.php\?[^"]*page=\d+/', $body, $steps);
+			assert_same($at_last ? 0 : 1, count($steps[0]),
+				"and a step forward likewise");
+
+			assert_true(preg_match('/rel="next" href="view_article\.php\?[^"]*rpp=5[^"]*page=\d+/', $body) == 1 ||
+				$at_last, "the step forward keeps the page size and carries the page number");
+
+			assert_same(0, substr_count($body, "onclick="), "and no step on the page needs a script");
+
+			assert_same(0, substr_count($body, "<script"),
+				"and the page needs no script to be walked");
+
+			// the desktop page is what every other theme borrows; the same request there still renders
+			// its own cards count in its own table
+			$desk = bbs_get($article . "&theme=default");
+			assert_same($cards, substr_count($desk["body"], 'class="content_normal"'),
+				"the phone shows the same number of articles as the desktop for this request");
+			assert_true(substr_count($desk["body"], "<script") > 0,
+				"and the desktop page keeps the scripts the phone page does without");
+		},
+
 		// the header is one line: the controls and the page row share it, so the list starts higher.
 		// What decides that is the flex basis - a select sizes itself to its longest option, and an
 		// auto basis lets that option claim the whole line and push the arrows below it

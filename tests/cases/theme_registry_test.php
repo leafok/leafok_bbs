@@ -176,22 +176,19 @@
 			assert_contains('include __DIR__ . "/foot.inc.php";', $view, "and the theme's footer");
 		},
 
-		// the mobile theme carries its own sheet and its own list view; every other view is still a
-		// borrowed one, which is what the per-key fallback above makes possible
-		"the mobile theme borrows every view but its list, and keeps its own sheet" => function () {
+		// the mobile theme carries its own sheet and its own views for the screens whose desktop shape
+		// is a table; every other view is still borrowed, which is what the per-key fallback above
+		// makes possible
+		"the mobile theme owns its list and article views and borrows the rest" => function () {
 			global $BBS_theme_set;
 
 			assert_true(isset($BBS_theme_set["mobile"]), "mobile is a registered theme");
-			assert_same(array("css/default", "view/list"), array_keys($BBS_theme_set["mobile"]),
-				"and it registers a stylesheet and the one view that needed a different shape");
+			assert_same(array("css/default", "view/list", "view/view_article"),
+				array_keys($BBS_theme_set["mobile"]),
+				"and it registers a stylesheet and the views that needed a different shape");
 
 			$css = BBS_DIR . "/themes/mobile/css/default.css";
 			assert_true(is_file($css), "the mobile stylesheet exists");
-
-			$listed = get_theme_file("view/list", "mobile");
-			assert_same(BBS_DIR . "/themes/mobile/list.view.php", $listed,
-				"and the list key resolves inside the mobile theme");
-			assert_true(is_file((string) $listed), "which is a file that exists: " . $listed);
 
 			$views = glob(BBS_DIR . "/themes/default/*.view.php");
 			assert_true(count($views) >= 25, "there are views to borrow: " . count($views));
@@ -206,9 +203,23 @@
 
 				$path = get_theme_file($key, "mobile");
 
-				// the list is the one key the theme owns; every other key has to hand back the
-				// default file while the theme itself stays mobile
-				if ($path !== ($key == "view/list" ? $listed : $file))
+				// a key the theme owns resolves to its own file, which has to exist; any other key
+				// hands back the default file. Either way the theme itself has to stay mobile.
+				if (isset($BBS_theme_set["mobile"][$key]))
+				{
+					$expected = BBS_DIR . "/themes/mobile/" . $BBS_theme_set["mobile"][$key];
+
+					if (!is_file((string) $expected))
+					{
+						array_push($flipped, $key . " owns a file that is not there: " . $expected);
+					}
+				}
+				else
+				{
+					$expected = $file;
+				}
+
+				if ($path !== $expected)
 				{
 					array_push($flipped, $key . " -> " . $path);
 				}

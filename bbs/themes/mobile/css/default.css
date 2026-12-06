@@ -543,3 +543,131 @@ PRE.announcement
 	MARGIN: 0;
 	FONT-SIZE: 15px;
 }
+
+/* themes/mobile/view_article.view.php: one topic read as a column of cards. Each card is the three
+   parts the view names - who, what and when, then the text - and the page around them carries the
+   way back, the neighbouring topics and the page of replies. */
+HEADER.a_head
+{
+	PADDING: 4px 0 6px;
+	BORDER-BOTTOM: #d0d3f0 2px solid;
+}
+
+P.a_nav
+{
+	MARGIN: 0;
+	PADDING: 2px 0;
+	COLOR: green;
+}
+
+H1.a_subject
+{
+	MARGIN: 6px 0 0;
+	FONT-SIZE: 17px;
+	LINE-HEIGHT: 1.4;
+	OVERFLOW-WRAP: break-word;
+}
+
+SPAN.a_count
+{
+	DISPLAY: block;
+	FONT-SIZE: 13px;
+	FONT-WEIGHT: normal;
+	COLOR: #909090;
+}
+
+ARTICLE.a_art
+{
+	BORDER-BOTTOM: #d0d3f0 1px solid;
+	PADDING: 6px 0;
+}
+
+P.a_who
+{
+	MARGIN: 0;
+	COLOR: #909090;
+}
+
+SPAN.a_nick
+{
+	MARGIN-LEFT: 6px;
+}
+
+SPAN.a_level
+{
+	MARGIN-LEFT: 6px;
+	COLOR: #b0b0b0;
+}
+
+H2.a_title
+{
+	MARGIN: 2px 0 0;
+	FONT-SIZE: 15px;
+	FONT-WEIGHT: normal;
+	LINE-HEIGHT: 1.4;
+	OVERFLOW-WRAP: break-word;
+}
+
+H2.a_title TIME
+{
+	DISPLAY: block;
+	FONT-SIZE: 13px;
+	COLOR: #909090;
+}
+
+/* the text keeps its own breaks but not its own width: a long unbroken url or a pre is what made
+   this page wider than the phone before */
+DIV.a_body
+{
+	PADDING: 6px 0 2px;
+	LINE-HEIGHT: 1.6;
+	WORD-WRAP: break-word;
+	OVERFLOW-WRAP: break-word;
+}
+
+P.a_atta
+{
+	MARGIN: 4px 0 0;
+	FONT-SIZE: 14px;
+	COLOR: #909090;
+}
+
+SPAN.a_pending
+{
+	MARGIN-LEFT: 4px;
+	COLOR: red;
+}
+
+P.a_atta_img IMG
+{
+	MAX-WIDTH: 100%;
+	HEIGHT: AUTO;
+}
+
+/* a hidden article stays readable but is marked as what it is */
+ARTICLE.a_deleted DIV.a_body
+{
+	COLOR: #909090;
+}
+
+FOOTER.a_foot
+{
+	PADDING: 10px 0;
+}
+
+P.a_pages
+{
+	MARGIN: 0;
+	TEXT-ALIGN: center;
+}
+
+SPAN.a_off
+{
+	COLOR: #909090;
+}
+
+SPAN.a_trans
+{
+	MARGIN-RIGHT: 4px;
+	COLOR: red;
+}
