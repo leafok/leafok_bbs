@@ -196,6 +196,15 @@
 		foreach ($tests as $name => $test)
 		{
 			$label = basename($file, ".php") . " :: " . $name;
+
+			// a case that resolves a view key stands in for a request handing over to its view, and
+			// the query layer remembers that for the rest of the process; the next case is a new
+			// request, so the flag is cleared the way the session and the buffers are
+			if (function_exists("bbs_db_view_only"))
+			{
+				bbs_db_view_only(false);
+			}
+
 			try
 			{
 				$test();

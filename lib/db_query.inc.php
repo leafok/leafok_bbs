@@ -32,8 +32,32 @@
 			echo rtrim($prefix, " :") . "\n";
 		}
 
+		// Raised when a statement is asked for after the page has handed over to its view. A view is
+		// included once the read transaction is rolled back and the connection closed, so a query from
+		// a view is not a slow path or a data problem - it is a bug in the view, and the page that
+		// would have shown it is already half written. It is a LogicException rather than a BbsDbError
+		// because the 73 catch (BbsDbError) blocks in the entry scripts would otherwise turn a
+		// programming error into the "database operation failed" envelope a reader could retry.
+		function bbs_db_view_only(bool $view = null) : bool
+		{
+			static $in_view = false;
+
+			if ($view !== null)
+			{
+				$in_view = $view;
+			}
+
+			return $in_view;
+		}
+
 		function bbs_stmt(mysqli $db_conn, string $sql, array $params) : mysqli_stmt
 		{
+			if (bbs_db_view_only())
+			{
+				throw new LogicException("a view must not query the database: the connection is closed " .
+					"before the view is included, so what a view needs belongs in the entry script");
+			}
+
 			$stmt = $db_conn->prepare($sql);
 			if ($stmt === false)
 			{

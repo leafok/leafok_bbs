@@ -138,6 +138,14 @@ if (!defined("_BBS_THEME_INIT_"))
 		// asset is what a browser keeps, so every one of them is stamped below.
 		$is_view = strncmp($view_name, "view/", 5) == 0;
 
+		// resolving a view key is the last thing an entry script does before including it, and the
+		// transaction is closed around that include, so from here on a statement is a bug: the query
+		// layer is told, and bbs_stmt() refuses rather than failing later as "server has gone away"
+		if ($is_view && function_exists("bbs_db_view_only"))
+		{
+			bbs_db_view_only(true);
+		}
+
 		if ($is_view)
 		{
 			return $file;
