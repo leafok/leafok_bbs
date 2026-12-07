@@ -25,8 +25,11 @@
 		exit(json_encode($result_set));
 	}
 
-	$sql = "SELECT upload_file.*, username FROM upload_file
-			INNER JOIN user_list ON upload_file.UID = user_list.UID
+	// a pending file has to reach the queue whatever became of the account that uploaded it: an inner
+	// join here hid every file whose uploader is gone - a purged account, or a row whose UID was never
+	// an account at all - and a file nobody can see is a file nobody can approve or delete
+	$sql = "SELECT upload_file.*, IFNULL(username, '（已升天用户）') AS username FROM upload_file
+			LEFT JOIN user_list ON upload_file.UID = user_list.UID
 			WHERE `check` = 0 AND deleted = 0";
 
 	$rs = mysqli_query($db_conn, $sql);
