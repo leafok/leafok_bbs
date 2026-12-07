@@ -123,7 +123,7 @@
 					<span class="a_level">{$level}</span></p>
 				<h2 class="a_title"><img src="images/expression/{$article['icon']}.gif" width="16" height="16" alt="">{$transship_info}{$title_f}
 					<time datetime="{$sub_dt->format('c')}">{$sub_dt->format('Y-m-d H:i')}</time></h2>
-				<div class="a_body">{$content_f}{$atta_list}</div>
+				<div class="a_body"><pre class="a_text">{$content_f}</pre>{$atta_list}</div>
 			</article>
 		HTML;
 	}

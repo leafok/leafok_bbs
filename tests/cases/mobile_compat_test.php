@@ -15,6 +15,25 @@
 	chdir(BBS_DIR);
 	require_once BBS_DIR . "/theme.inc.php";
 
+	// read-only: the topics that still have a live attachment, newest first. The article a file is
+	// attached to can be the reply, so the topic id is taken the way view_article.php reads it
+	function mobile_attachment_candidates() : array
+	{
+		$code = 'chdir(' . var_export(BBS_DIR, true) . '); ' .
+			'require ' . var_export(BBS_ROOT . "/lib/db_open.inc.php", true) . '; ' .
+			'$rs = mysqli_query($db_conn, "SELECT DISTINCT IF(bbs.TID = 0, bbs.AID, bbs.TID) AS tid FROM upload_file ' .
+			'INNER JOIN bbs ON bbs.AID = upload_file.ref_AID WHERE upload_file.deleted = 0 AND upload_file.check ' .
+			'ORDER BY tid DESC LIMIT 10"); ' .
+			'if ($rs == false) { echo "NONE"; } ' .
+			'$ids = array(); while ($rs && ($row = mysqli_fetch_row($rs))) { array_push($ids, intval($row[0])); } ' .
+			'echo implode(",", $ids);';
+
+		$probe = array();
+		exec(escapeshellarg(PHP_BINARY) . " -r " . escapeshellarg($code) . " 2>/dev/null", $probe);
+
+		return array_values(array_filter(explode(",", trim(implode("", $probe))), "ctype_digit"));
+	}
+
 	// loading the theme layer opens the page buffer it installs; this process is not a page, and
 	// a live buffer would rewrite the assertion text of every case that runs after it
 	$status = ob_get_status();
@@ -759,6 +778,81 @@
 			assert_same(0, substr_count($body, '<p align="center">'),
 				"the shared footer is not printed alongside it");
 
+			// the text is preformatted: LML leaves the author's line breaks in the string and a div
+			// collapses them, which is how every paragraph ran together. The desktop prints the same
+			// string in a pre, and the sheet's PRE rule is what keeps that pre wrapping inside the
+			// column instead of widening the page
+			assert_same($cards, substr_count($body, '<pre class="a_text">'),
+				"every card prints its text in a pre: $cards cards");
+			assert_contains('<div class="a_body"><pre class="a_text">', $body,
+				"the text part opens with the pre");
+
+			// the attachments belong after the text, inside the same part - which no assertion can
+			// prove on a topic that has none. The topic that has one is picked from the desktop page,
+			// not from the phone page: the phone page is the thing under test, and a view that dropped
+			// its attachments would otherwise simply report that no topic has any
+			$with_atta = "";
+
+			foreach (mobile_attachment_candidates() as $candidate)
+			{
+				$try = bbs_get("view_article.php?id=" . $candidate . "&theme=default");
+
+				if ($try["status"] == 200 && str_contains($try["body"], 'id="attachment_'))
+				{
+					$with_atta = $candidate;
+					break;
+				}
+			}
+
+			if ($with_atta != "")
+			{
+				$card_body = bbs_get("view_article.php?id=" . $with_atta . "&theme=mobile")["body"];
+				$card = array();
+				preg_match('/<article class="a_art.*?<\/article>/s', $card_body, $card);
+
+				assert_contains('class="a_atta"', (string) $card[0],
+					"a topic the desktop shows with an attachment (id $with_atta) is not silently " .
+					"stripped of it on the phone");
+
+				$text_at = strpos((string) $card[0], '<pre class="a_text">');
+				$atta_at = strpos((string) $card[0], 'class="a_atta"');
+
+				assert_true($text_at !== false && $atta_at !== false && $text_at < $atta_at,
+					"and on that card the text still comes first: " . $text_at . " vs " . $atta_at);
+
+				// and the file has to be reachable from the card at all - the desktop reaches it only
+				// through the download link it prints beside the name
+				assert_contains('href="dl_file.php?aid=', (string) $card[0],
+					"the attachment on topic $with_atta is offered as a download");
+			}
+			else
+			{
+				assert_same(0, substr_count($body, 'class="a_atta"'),
+					"no listed topic offered an attachment to check the order against");
+			}
+
+			$sheet = (string) file_get_contents(BBS_DIR . "/themes/mobile/css/default.css");
+			$pre = array();
+			preg_match('/\nPRE\s*\{([^}]*)\}/', $sheet, $pre);
+			assert_contains("WHITE-SPACE: pre-wrap", (string) $pre[1],
+				"and the sheet keeps the newlines without letting a long line out of the column");
+
+			$marked = array();
+			preg_match_all('/<pre class="a_text">(.*?)<\/pre>/s', $body, $marked);
+
+			$broken = 0;
+
+			foreach ($marked[1] as $text)
+			{
+				if (str_contains($text, "\n"))
+				{
+					$broken++;
+				}
+			}
+
+			assert_true($broken > 0,
+				"the served text really does carry line breaks for that to matter: $broken of $cards cards");
+
 			// the desktop page is what every other theme borrows; the same request there still renders
 			// its own cards count in its own table
 			$desk = bbs_get($article . "&theme=default");
@@ -883,23 +977,47 @@
 			// distortion rather than a layout hint - the desktop asks for none
 			assert_same(0, preg_match_all('/<h2 class="g_block">[^<]*<img [^>]*width=/', $body),
 				"no mark is given a width to be squeezed into");
-			// the seven parts, in order
-			$parts = array('<header class="g_head">', 'class="g_status"', 'class="g_onshelf"',
+			// the parts, in order. The three lists are printed only when they have rows, so which of
+			// them appear is the deployment's data; what is pinned is that whatever appears keeps this
+			// order, that the four parts which never depend on data are all there, and that a printed
+			// list block is never an empty one
+			$order = array('<header class="g_head">', 'class="g_status"', 'class="g_onshelf"',
 				'class="g_hotspots"', 'class="g_latest"', 'class="g_sections"', '<footer class="m_foot">');
 
-			$at = -1;
-
-			foreach ($parts as $part)
+			foreach (array('<header class="g_head">', 'class="g_status"', 'class="g_sections"',
+				'<footer class="m_foot">') as $must)
 			{
-				$found = strpos($body, $part);
-				assert_true($found !== false, "the home page carries the $part block");
-
-				if ($found !== false)
-				{
-					assert_true($found > $at, "and the $part block comes after the one before it");
-					$at = $found;
-				}
+				assert_true(strpos($body, $must) !== false, "the home page carries the $must part");
 			}
+
+			$prev = -1;
+			$printed = array();
+
+			foreach ($order as $marker)
+			{
+				$pos = strpos($body, $marker);
+
+				if ($pos === false)
+				{
+					continue;
+				}
+
+				array_push($printed, $marker);
+				assert_true($pos > $prev, "the $marker part comes after the one before it in the column");
+				$prev = $pos;
+			}
+
+			$lists = array();
+			preg_match_all('/<section class="g_(onshelf|hotspots|latest)">.*?<\/section>/s', $body, $lists);
+
+			foreach ($lists[0] as $i => $section)
+			{
+				assert_true(strpos($section, '<li class="g_item">') !== false,
+					"the printed " . $lists[1][$i] . " block has at least one row");
+			}
+
+			assert_true(count($lists[1]) >= 2,
+				"at least the two live lists are printed: " . implode(",", $lists[1]));
 
 			// the greeting is the desktop's logic for the same session: a way in for a guest, the name
 			// and a way out for a reader. Compared against the desktop rather than allowed to be

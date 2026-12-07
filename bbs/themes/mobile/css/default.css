@@ -820,3 +820,14 @@ TABLE[COLS="4"] TR
 {
 	TEXT-ALIGN: center;
 }
+
+/* the article text is preformatted, and not only for the font: LML leaves the author's line breaks
+   in the string, and a div collapses them, so every paragraph ran together. The desktop prints the
+   same string in a pre for the same reason; the PRE rule above keeps it wrapping inside the column
+   instead of widening the page, and the size is the one the desktop's content cell asks for. */
+PRE.a_text
+{
+	MARGIN: 0;
+	FONT-SIZE: 16px;
+	LINE-HEIGHT: 1.6;
+}
