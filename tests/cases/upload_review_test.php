@@ -23,6 +23,85 @@
 	mysqli_report(MYSQLI_REPORT_OFF);
 
 	const REVIEW_MARK = "（已升天用户）";
+	const REVIEW_DB = "lbbs";
+	const REVIEW_USER = "zzreview";
+
+	function review_run(mysqli $db, string $sql)
+	{
+		$rs = $db->query($sql);
+		if ($rs === false)
+		{
+			fail_test("the case statement failed: " . $db->error . " <= " . $sql);
+		}
+
+		return $rs;
+	}
+
+	// the schema a case may write to, checked the way the other lbbs cases check it
+	function review_db() : mysqli
+	{
+		global $DB_hostname, $DB_username, $DB_password;
+
+		$conn = @new mysqli($DB_hostname, $DB_username, $DB_password, REVIEW_DB);
+		if ($conn->connect_errno)
+		{
+			skip_test("no " . REVIEW_DB . " test schema: " . $conn->connect_error);
+		}
+
+		if (REVIEW_DB != $conn->query("SELECT DATABASE()")->fetch_row()[0])
+		{
+			fail_test("the case connection is not on " . REVIEW_DB);
+		}
+
+		$conn->set_charset("utf8");
+
+		return $conn;
+	}
+
+	// one account with a file waiting, and one file waiting whose UID matches no account; the
+	// second is what a purged uploader leaves behind, and what an anomalous insert produced
+	function review_seed(mysqli $db) : array
+	{
+		// a UID inside mediumint that no account owns, which is what a purged uploader leaves behind
+		$gone_uid = 8388607;
+
+		review_run($db, "DELETE FROM upload_file WHERE UID IN (SELECT UID FROM user_list WHERE username = '" .
+			REVIEW_USER . "') OR UID = " . $gone_uid);
+		review_run($db, "DELETE FROM user_list WHERE username = '" . REVIEW_USER . "'");
+
+		$claimed = review_run($db, "SELECT count(*) FROM user_list WHERE UID = " . $gone_uid);
+		$busy = intval($claimed->fetch_row()[0]);
+		$claimed->free();
+
+		if ($busy > 0)
+		{
+			fail_test("UID " . $gone_uid . " is taken by an account in the test schema; pick another");
+		}
+
+		review_run($db, "INSERT INTO user_list(username, password, temp_password, enable, verified, p_login) " .
+			"VALUES('" . REVIEW_USER . "', MD5('pw123456'), '', 1, 1, 1)");
+
+		$live_uid = intval($db->insert_id);
+
+		review_run($db, "INSERT INTO upload_file(ref_AID, UID, size, filename, `check`, deny, deleted) " .
+			"VALUES(1, $live_uid, 10, 'zzreview-live.gif', 0, 0, 0)");
+		$live_aid = intval($db->insert_id);
+
+		review_run($db, "INSERT INTO upload_file(ref_AID, UID, size, filename, `check`, deny, deleted) " .
+			"VALUES(1, $gone_uid, 10, 'zzreview-gone.gif', 0, 0, 0)");
+		$gone_aid = intval($db->insert_id);
+
+		$orphans = review_run($db, "SELECT count(*) FROM upload_file LEFT JOIN user_list ON " .
+			"upload_file.UID = user_list.UID WHERE upload_file.AID IN ($live_aid, $gone_aid) " .
+			"AND user_list.UID IS NULL");
+		$missing = intval($orphans->fetch_row()[0]);
+		$orphans->free();
+
+		assert_same(1, $missing, "exactly one of the two seeded files has no uploader account: $missing");
+
+		return array("live_aid" => $live_aid, "gone_aid" => $gone_aid, "gone_uid" => $gone_uid);
+	}
+
 
 	function review_source() : string
 	{
@@ -135,5 +214,37 @@
 				$marked . " listed - " . implode("; ", $detail));
 
 			assert_true(count($rows) > 0, "the queue is not empty: " . count($rows) . " waiting");
+		},
+
+		// a live queue can be empty, and then the counts above agree without the join being asked to
+		// prove anything. The two shapes the queue has to survive are therefore seeded here: a file
+		// whose uploader is an account, and a file whose uploader is not. They go into lbbs, the one
+		// schema a case may write to, inside a transaction this case rolls back.
+		"a seeded queue lists the file whose uploader is gone" => function () {
+			$db = review_db();
+
+			review_run($db, "SET autocommit=0");
+			review_run($db, "BEGIN");
+
+			$seed = review_seed($db);
+			$rows = review_rows($db, review_sql());
+
+			$found = array();
+
+			foreach ($rows as $row)
+			{
+				$found[intval($row["AID"])] = $row["username"];
+			}
+
+			assert_true(isset($found[$seed["live_aid"]]), "the file of a living uploader is listed");
+			assert_same(REVIEW_USER, $found[$seed["live_aid"]] ?? "", "under its own name");
+
+			assert_true(isset($found[$seed["gone_aid"]]),
+				"and the file whose uploader is no account is listed as well - this is the row an " .
+				"inner join dropped, which is how the real queue went silent");
+			assert_same(REVIEW_MARK, $found[$seed["gone_aid"]] ?? "", "named with the marker, not blank");
+
+			review_run($db, "ROLLBACK");
+			$db->close();
 		},
 	);
