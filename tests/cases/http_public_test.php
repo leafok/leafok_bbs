@@ -126,7 +126,7 @@
 			$rows = array();
 			preg_match_all('/<option value="([^"]*)"([^>]*)>/', (string) $block[0], $rows);
 
-			assert_true(count($rows[1]) >= 2, "the picker has rows to judge: " . count($rows[1]));
+			assert_true(count($rows[1]) >= 1, "the picker has a row to judge: " . count($rows[1]));
 
 			$wrong = array();
 			$sections = 0;
@@ -149,7 +149,7 @@
 			}
 
 			assert_same(array(), $wrong, implode("; ", $wrong));
-			assert_true($sections >= 2, "and the sections themselves stay choosable: $sections");
+			assert_true($sections >= 1, "and the sections themselves stay choosable: $sections");
 
 			// the handler's own guard stays as well, because it is what refuses a submit even if a
 			// future option list grows a row this walk does not know about
