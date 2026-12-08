@@ -957,20 +957,64 @@
 			assert_contains('<header class="g_head">', $body, "the phone home view answered");
 			assert_same(0, substr_count($body, 'cols="3"'), "and it is not the desktop's three column table");
 
-			// two of the five block headings carry the mark the desktop prints, and an img is not
-			// silently harmless when it has nothing to show: an empty source or a missing file both
-			// draw the browser's broken-image placeholder in the heading
 			assert_same(0, substr_count($body, 'src=""'), "no heading is given an img with no source");
 
-			$marks = array();
-			preg_match_all('/<h2 class="g_block">([^<]*)<img src="([^"]+)"/', $body, $marks);
+			// which headings carry the mark the desktop prints is fixed by the markup, not by what the
+			// deployment happens to have: the notices never have one, the two post lists always do, and
+			// an img with nothing to show is not silently harmless - an empty source or a missing file
+			// both draw the browser's broken-image placeholder in the heading
+			$expect_mark = array("g_status" => false, "g_onshelf" => false, "g_hotspots" => true,
+				"g_latest" => true, "g_sections" => false);
 
-			assert_same(2, count($marks[2]), "two blocks carry a mark: " . implode(",", $marks[1]));
+			$blocks = array();
+			preg_match_all('/<section class="(g_[a-z]+)">\s*<h2 class="g_block">([^<]*)(<img src="([^"]*)"[^>]*>)?/',
+				$body, $blocks);
 
-			foreach ($marks[2] as $i => $src)
+			assert_true(count($blocks[1]) >= 3, "the page printed blocks to judge: " . count($blocks[1]));
+
+			$seen = array();
+
+			foreach ($blocks[1] as $i => $name)
 			{
-				assert_true(is_file(BBS_DIR . "/" . $src),
-					"the mark beside " . trim($marks[1][$i]) . " is a file that exists: " . $src);
+				$has_mark = $blocks[3][$i] !== "";
+
+				assert_true(isset($expect_mark[$name]), "the block $name is one this case knows about");
+
+				if (isset($expect_mark[$name]))
+				{
+					assert_same($expect_mark[$name], $has_mark,
+						"heading " . trim($blocks[2][$i]) . " (" . $name . ") mark expected " .
+						($expect_mark[$name] ? "yes" : "no") . ", got " . ($has_mark ? "yes" : "no"));
+				}
+
+				if ($has_mark)
+				{
+					assert_true(is_file(BBS_DIR . "/" . $blocks[4][$i]),
+						"the mark beside " . trim($blocks[2][$i]) . " is a file that exists: " . $blocks[4][$i]);
+				}
+
+				$seen[] = $name . ($has_mark ? "+" : "-");
+			}
+
+			assert_true(in_array("g_hotspots+", $seen, true) || in_array("g_latest+", $seen, true),
+				"at least one of the two post lists was printed, so the marks were really looked at: " .
+				implode(",", $seen));
+
+			// an empty list hides its block, so the page alone cannot show what the notices heading
+			// would have been given: the mapping is read off the view's own table as well, which is
+			// where the desktop's difference (no mark for the notices) is actually decided
+			$src = (string) file_get_contents(BBS_DIR . "/themes/mobile/main.view.php");
+			$table = array();
+			preg_match_all('/"(onshelf|hotspots|latest)" => array\("([^"]*)", "([^"]*)",/', $src, $table);
+
+			assert_same(3, count($table[1]), "the view's block table was parsed, not lost: " . count($table[1]));
+
+			$want = array("onshelf" => "", "hotspots" => "images/hotclosed.gif", "latest" => "images/new1.gif");
+
+			foreach ($table[1] as $i => $name)
+			{
+				assert_same($want[$name], $table[3][$i],
+					"the view gives the " . $name . " block the mark the desktop gives it");
 			}
 
 			// and the marks are not square (14x17 and 33x16 as served), so a size on the tag is a
