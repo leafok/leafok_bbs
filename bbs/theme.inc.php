@@ -51,6 +51,15 @@ if (!defined("_BBS_THEME_INIT_"))
 			"view/list" => "list.view.php",
 			"view/view_article" => "view_article.view.php",
 		),
+		// the H5 skin is a sparse theme like mobile, but it ships its own stylesheet under a
+		// separate key on purpose: pages it has not converted borrow both the default view and
+		// the default css, so only the three converted pages change appearance
+		"h5" => array(
+			"css/h5" => "css/h5.css",
+			"view/main" => "main.view.php",
+			"view/list" => "list.view.php",
+			"view/view_article" => "view_article.view.php",
+		),
 		"portal" => array(
 			// the portal theme ships its own copies: ../www is a submodule that not every
 			// consumer of this repository can fetch, and a page that leans on it would lose its
@@ -213,8 +222,8 @@ if (!defined("_BBS_THEME_INIT_"))
 		return $path . "?" . implode("&", $parts) . $hash;
 	}
 
-	// The footer line that offers both layouts. The one in use is plain text so the reader can
-	// see where they are, and the other is a link that keeps them on the same page.
+	// The footer line that offers the selectable layouts. The one in use is plain text so the
+	// reader can see where they are, and the others are links that keep them on the same page.
 	function theme_switch_links() : string
 	{
 		global $_SESSION;
@@ -222,7 +231,7 @@ if (!defined("_BBS_THEME_INIT_"))
 		$current = (isset($_SESSION["BBS_theme_name"]) && $_SESSION["BBS_theme_name"] != "") ?
 			$_SESSION["BBS_theme_name"] : "default";
 
-		$labels = array("default" => "桌面版", "mobile" => "移动版");
+		$labels = array("default" => "桌面版", "mobile" => "移动版", "h5" => "H5 版");
 		$parts = array();
 
 		foreach ($labels as $theme => $label)
