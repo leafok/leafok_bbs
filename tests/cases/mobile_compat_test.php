@@ -795,7 +795,7 @@
 
 			foreach (mobile_attachment_candidates() as $candidate)
 			{
-				$try = bbs_get("view_article.php?id=" . $candidate . "&theme=default");
+				$try = bbs_get("view_article.php?id=" . $candidate . "&rpp=20&theme=default");
 
 				if ($try["status"] == 200 && str_contains($try["body"], 'id="attachment_'))
 				{
@@ -804,26 +804,67 @@
 				}
 			}
 
+			// an attachment belongs to one article of the topic, and any of them can be the one that
+			// has it - the topic or one of its replies - so every card is walked and compared with what
+			// the desktop shows for the same topic. Reading only the first card is what failed on a
+			// production topic whose file sits on a reply.
+			$card_files = function (string $page) : array {
+				$cards = array();
+				preg_match_all('/<article class="a_art.*?<\/article>/s', $page, $cards);
+
+				$counts = array();
+
+				foreach ($cards[0] as $card)
+				{
+					// one <p class="a_atta"> per file; the inline preview is a_atta_img and is not a
+					// file line of its own
+					array_push($counts, substr_count($card, 'class="a_atta"'));
+				}
+
+				return $counts;
+			};
+
+			// the walk is checked before it is trusted: a page whose second card holds the file has to
+			// read as [0, 1], not as the single clean card the first-card version reported
+			assert_same(array(0, 1), $card_files(
+				'<article class="a_art"><div class="a_body"><pre class="a_text">a</pre></div></article>' .
+				'<article class="a_art"><div class="a_body"><pre class="a_text">b</pre>' .
+				'<p class="a_atta">f</p></div></article>'),
+				"the card walk finds a file on a later card, not only on the first");
+
 			if ($with_atta != "")
 			{
-				$card_body = bbs_get("view_article.php?id=" . $with_atta . "&theme=mobile")["body"];
-				$card = array();
-				preg_match('/<article class="a_art.*?<\/article>/s', $card_body, $card);
+				$desk_page = bbs_get("view_article.php?id=" . $with_atta . "&rpp=20&theme=default")["body"];
+				$mobile_page = bbs_get("view_article.php?id=" . $with_atta . "&rpp=20&theme=mobile")["body"];
 
-				assert_contains('class="a_atta"', (string) $card[0],
-					"a topic the desktop shows with an attachment (id $with_atta) is not silently " .
-					"stripped of it on the phone");
+				$desk_files = array();
+				preg_match_all('/id="attachment_(\d+)"/', $desk_page, $desk_files);
+				$expected = count(array_unique($desk_files[1]));
 
-				$text_at = strpos((string) $card[0], '<pre class="a_text">');
-				$atta_at = strpos((string) $card[0], 'class="a_atta"');
+				$counts = $card_files($mobile_page);
 
-				assert_true($text_at !== false && $atta_at !== false && $text_at < $atta_at,
-					"and on that card the text still comes first: " . $text_at . " vs " . $atta_at);
+				assert_same($expected, array_sum($counts),
+					"the desktop shows $expected attachment(s) for topic $with_atta and the phone shows " .
+					"the same number wherever they sit: [" . implode(",", $counts) . "]");
 
-				// and the file has to be reachable from the card at all - the desktop reaches it only
-				// through the download link it prints beside the name
-				assert_contains('href="dl_file.php?aid=', (string) $card[0],
-					"the attachment on topic $with_atta is offered as a download");
+				$card_blocks = array();
+				preg_match_all('/<article class="a_art.*?<\/article>/s', $mobile_page, $card_blocks);
+
+				foreach ($card_blocks[0] as $i => $card)
+				{
+					if (substr_count($card, 'class="a_atta"') == 0)
+					{
+						continue;
+					}
+
+					assert_true(strpos($card, '<pre class="a_text">') < strpos($card, 'class="a_atta"'),
+						"card " . ($i + 1) . " of topic $with_atta prints its text before its files");
+
+					// and the file has to be reachable from the card at all - the desktop reaches it
+					// only through the download link it prints beside the name
+					assert_contains('href="dl_file.php?aid=', $card,
+						"card " . ($i + 1) . " of topic $with_atta offers the file as a download");
+				}
 			}
 			else
 			{
@@ -1086,7 +1127,13 @@
 
 			$phone_ids = function (string $class) use ($body) : array {
 				$block = array();
-				preg_match('/<section class="' . $class . '">(.*?)<\/section>/s', $body, $block);
+
+				// a block whose list is empty is not printed at all, so an absent section is an empty
+				// set of ids rather than an undefined capture
+				if (preg_match('/<section class="' . $class . '">(.*?)<\/section>/s', $body, $block) != 1)
+				{
+					return array();
+				}
 
 				$ids = array();
 				preg_match_all('/view_article\.php\?id=(\d+)/', (string) $block[1], $ids);
