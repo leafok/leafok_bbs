@@ -225,8 +225,9 @@ $affected   = bbs_q_exec($db_conn, $sql, $params);
 
 ## 测试
 
-`php tests/run_tests.php [名称过滤]` 会运行 `tests/cases/` 下文件名包含该过滤词的每个文件。
-一个用例文件返回 `描述 => 闭包` 的数组：
+`php tests/run_tests.php [名称过滤]` 会运行 `tests/cases/` 与 `tests/themes/` 下文件名包含该过滤词
+的每个文件。主题自己的用例放在 `tests/themes/`，这样新增、修改或撤掉一个主题都不会碰到共享套件——
+也绝不放在主题目录里，因为那在文档根（可被 HTTP 访问）之下。一个用例文件返回 `描述 => 闭包` 的数组：
 
 ```php
 	return array(
@@ -284,8 +285,9 @@ $affected   = bbs_q_exec($db_conn, $sql, $params);
    表单字段名，以及用 `section_list_choices()` 处理版块选择器。
 4. 让它可达：开发期用 `?theme=abc`；需要自动命中时改 `theme_select()` 里的 User-Agent 判定；
    需要读者能切换时把它加进 `theme_switch_links()` 的标签表。
-5. 加测试：在注册表用例里补它的键列表与选择真值表；再加一条服务页用例，在任何允许 skip 之前
-   先断言你的视图应答了。
+5. 加测试，放在 `tests/themes/<名>_test.php`：键列表与选择真值表；一条服务页用例，在任何允许 skip
+   之前先断言你的视图应答了；再检查该主题没有声明任何全局函数、也没有第二份注册表清单——一个主题
+   定义的全局 helper 会被后加载的另一个主题静默沿用。
 6. 若访问者能看出差别，写进 `CHANGELOG`（中英两份）。
 
 ## 已经付过学费的坑
@@ -314,4 +316,4 @@ $affected   = bbs_q_exec($db_conn, $sql, $params);
 | 被缓存的页面 | `lib/cache_ver.inc.php` 与生成它的那段代码 |
 | 一个限制或时长 | `lib/common.inc.php`（默认值）与 `conf/site.conf.php`（站点值） |
 | 保留期与清理 | `manage/db_cleanup.php` |
-| 一个测试 | 辅助函数看 `tests/run_tests.php`，用例看 `tests/cases/` |
+| 一个测试 | 辅助函数看 `tests/run_tests.php`，共享用例看 `tests/cases/`，某主题自己的用例看 `tests/themes/` |

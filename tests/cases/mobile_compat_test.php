@@ -285,8 +285,8 @@
 			// turned into a dead link, so the guard above returning "" leaves plain text
 			$_SERVER["REQUEST_URI"] = "//evil.example/x";
 			$_SESSION["BBS_theme_name"] = "default";
-			assert_same('<span class="s4">桌面版</span> | <span class="s4">移动版</span>',
-				theme_switch_links(), "with no safe url both names are text, still styled");
+			assert_same('<span class="s4">桌面版</span> | <span class="s4">移动版</span> | <span class="s4">H5 版</span>',
+				theme_switch_links(), "with no safe url all three names are text, still styled");
 
 			$_SERVER["REQUEST_URI"] = $saved_uri;
 			$_SESSION = $saved_session;

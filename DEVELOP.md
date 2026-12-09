@@ -262,8 +262,10 @@ schema instead (see below).
 
 ## Tests
 
-`php tests/run_tests.php [name-filter]` runs every file in `tests/cases/` whose name contains
-the filter. A case file returns an array of `description => closure`:
+`php tests/run_tests.php [name-filter]` runs every file in `tests/cases/` and `tests/themes/`
+whose name contains the filter. A theme's own cases go in `tests/themes/`, so adding, changing or
+dropping a skin never touches the shared suite - and never inside the theme directory, which is
+under the document root. A case file returns an array of `description => closure`:
 
 ```php
 	return array(
@@ -332,8 +334,10 @@ was wrong:
 4. Reach it: `?theme=abc` for development; add it to the user-agent decision in
    `theme_select()` when it is meant to be automatic; add it to the label table in
    `theme_switch_links()` when a reader should be able to switch to it.
-5. Test it: extend the registry case with its key list and the selection truth table, and add a
-   served case that asserts your view answered before anything may skip.
+5. Test it, in `tests/themes/<name>_test.php`: the key list and the selection truth table, a served
+   case that asserts your view answered before anything may skip, and a check that the theme ships
+   no file declaring a global helper and no second copy of the registry - a helper one skin defines
+   is silently reused by the next skin whose file loads second.
 6. Note it in `CHANGELOG` (both languages) if a visitor can see the difference.
 
 ## Pitfalls Already Paid For
@@ -366,4 +370,4 @@ was wrong:
 | a cached page | `lib/cache_ver.inc.php` and the generator that writes it |
 | a limit or a duration | `lib/common.inc.php` (default) and `conf/site.conf.php` (site value) |
 | retention and cleanup | `manage/db_cleanup.php` |
-| a test | `tests/run_tests.php` for the helpers, `tests/cases/` for the cases |
+| a test | `tests/run_tests.php` for the helpers, `tests/cases/` for shared cases, `tests/themes/` for one theme's own |
