@@ -5,7 +5,6 @@
 		exit();
 	}
 
-	require_once __DIR__ . "/switch.inc.php";
 
 	$css_file = get_theme_file('css/h5');
 	$site_name_h = htmlspecialchars((string) $BBS_name, ENT_QUOTES, 'UTF-8');
@@ -129,13 +128,11 @@
 		'<a href="statistics.php">访问统计</a>' .
 		'</div></div>';
 
-	if (function_exists("bbs_theme_switch_html"))
-	{
-		echo bbs_theme_switch_html();
-	}
-
-	echo '<div class="tip">Copyright &copy; ' . htmlspecialchars((string) $BBS_copyright_duration, ENT_QUOTES, 'UTF-8') .
-		' ' . $site_name_h . '</div>';
+	// one footer for the whole theme: the shared file hands over to themes/h5/foot.inc.php because
+	// this page resolved its stylesheet under the h5 theme, and $h5_own_nav tells that footer the page
+	// already carries navigation, so it does not add the account links a second time
+	$h5_own_nav = true;
+	include __DIR__ . "/../../foot.inc.php";
 ?>
 <script type="text/javascript">
 document.addEventListener('DOMContentLoaded', function () {

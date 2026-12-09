@@ -5,7 +5,6 @@
 		exit();
 	}
 
-	require_once __DIR__ . "/switch.inc.php";
 	require_once __DIR__ . "/../../../lib/lml.inc.php";
 	require_once __DIR__ . "/../../../lib/str_process.inc.php";
 	require_once __DIR__ . "/../../user_level.inc.php";
@@ -540,10 +539,9 @@ HTML;
 	echo '<div class="pager"><a href="list.php?sid=' . $sid . '">返回「' . $section_title_h . '」</a> ' .
 		'<a href="#top">回到页首</a></div>';
 
-	if (function_exists("bbs_theme_switch_html"))
-	{
-		echo bbs_theme_switch_html();
-	}
+	// the theme's one footer, before the lightbox so the overlay stays the last element of the page
+	$h5_own_nav = true;
+	include __DIR__ . "/../../foot.inc.php";
 
 	echo '<div class="lightbox" id="lightbox"><button class="lb-close" id="lb-close" title="关闭">&times;</button>' .
 		'<img id="lb-img" src="" alt="图片预览"></div>' .

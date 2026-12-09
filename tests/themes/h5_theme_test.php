@@ -1,6 +1,11 @@
 <?php
-	// Tests for the H5 skin, following the checklist in how_to_add_theme.txt.
-	// No upstream test file is touched: everything here lives in its own case file.
+	// Tests for the H5 skin, written against the steps in DEVELOP.md ("Worked Example: a New Theme
+	// Called abc") and its Chinese twin DEVELOP.zh_CN.md.
+	//
+	// This file lives under tests/themes rather than tests/cases because everything in it is about
+	// one theme: a skin that is still being developed can be added, changed or removed without
+	// touching the shared suite, and nothing that only a theme needs is placed inside the served
+	// tree. tests/run_tests.php reads both directories.
 
 	if (PHP_SAPI !== "cli")
 	{
@@ -91,16 +96,98 @@
 				"a view that no longer hardcodes it still gets one");
 		},
 
-		"the h5 theme carries its own footer and switch bar" => function () {
-			assert_true(is_file(BBS_DIR . "/themes/h5/foot.inc.php"), "h5 ships a footer of its own");
-			assert_true(is_file(BBS_DIR . "/themes/h5/switch.inc.php"), "and its own switch bar");
+		// a theme ships no file that declares a global function, and no second copy of the registry:
+		// a helper defined by one skin is silently reused by the next one whose file loads second, and
+		// a manifest beside the real $BBS_theme_set drifts unless something compares them - so neither
+		// is allowed, and the footer writes the switch bar as markup instead
+		"the theme declares no global helper and keeps no second registry" => function () {
+			assert_true(!is_file(BBS_DIR . "/themes/h5/switch.inc.php"),
+				"the switch bar is markup in the footer, not a helper another skin could shadow");
+			assert_true(!is_file(BBS_DIR . "/themes/h5/theme.inc.php"),
+				"and bbs/theme.inc.php is the only list of what this theme owns");
+
+			$declared = array();
+
+			foreach ((array) glob(BBS_DIR . "/themes/h5/*.php") as $file)
+			{
+				$found = array();
+
+				// the return type is what separates a PHP declaration from the javascript the views
+				// also carry; a loose "function name(" match would report every script function
+				preg_match_all('/^\s*function\s+([a-z_][a-z0-9_]*)\s*\([^)]*\)\s*:/m',
+					(string) file_get_contents($file), $found);
+
+				foreach ($found[1] as $name)
+				{
+					array_push($declared, basename($file) . " declares " . $name);
+				}
+			}
+
+			assert_same(array(), $declared, implode("; ", $declared));
 
 			$foot = (string) file_get_contents(BBS_DIR . "/themes/h5/foot.inc.php");
-			assert_contains("bbs_theme_switch_html()", $foot, "the footer offers the way out of the theme");
+			assert_contains("bbs-theme-switch", $foot, "the footer writes the switch bar itself");
+			assert_true(!str_contains($foot, "bbs_theme_switch_html("),
+				"and does not reach for a global helper to do it");
 
 			$shared = (string) file_get_contents(BBS_DIR . "/foot.inc.php");
 			assert_contains('isset($BBS_theme_set[$BBS_theme_current])', $shared,
 				"the shared footer only trusts registered theme names");
+		},
+
+		// the footer is reached through bbs/foot.inc.php, so the theme has one implementation: the
+		// converted pages print the three lines and no account links (they carry their own
+		// navigation), a borrowed page gets the account links too because it has none, and nowhere does
+		// a page print the copyright twice - which is what the inline tip in main.view.php used to do
+		"one footer serves both the converted and the borrowed pages" => function () {
+			$home = bbs_get("main.php?theme=h5");
+
+			$sections = array();
+			if (!preg_match('/list\.php\?sid=(\d+)/', $home["body"], $sections))
+			{
+				skip_test("the h5 home page links no section");
+			}
+
+			$list = bbs_get("list.php?sid=" . $sections[1] . "&theme=h5");
+			$links = array();
+			preg_match_all('/view_article\.php\?id=(\d+)/', $list["body"], $links);
+
+			if (count($links[1]) == 0)
+			{
+				skip_test("section " . $sections[1] . " lists no article an anonymous visitor may read");
+			}
+
+			$pages = array(
+				"home" => $home["body"],
+				"list" => $list["body"],
+				"article" => bbs_get("view_article.php?id=" . $links[1][0] . "&theme=h5")["body"],
+			);
+
+			foreach ($pages as $name => $page)
+			{
+				assert_same(1, substr_count($page, 'class="h5-foot"'),
+					"the converted " . $name . " page ends with the theme footer once");
+				assert_same(1, substr_count($page, "bbs-theme-switch"),
+					"the " . $name . " page offers the way out once");
+				assert_same(1, substr_count($page, "Copyright"),
+					"and the " . $name . " page does not repeat the copyright");
+				// the footer's row is a <p>; the home view uses the same class on a <div> for its own
+				// "更多" block, so the element is what distinguishes the two
+				assert_same(0, substr_count($page, '<p class="h5-links">'),
+					"the " . $name . " page carries its own navigation, so no account links are added");
+			}
+
+			// a page h5 has not converted borrows the desktop view, which includes the shared footer -
+			// and that is where the account links belong, because the borrowed page has no navigation
+			$borrowed = bbs_get("search_user.php?online=1&theme=h5");
+			assert_same(1, substr_count($borrowed["body"], 'class="h5-foot"'),
+				"a borrowed page reaches the same theme footer");
+			assert_same(1, substr_count($borrowed["body"], '<p class="h5-links">'),
+				"and gets the account links the converted pages do not need");
+
+			$src = (string) file_get_contents(BBS_DIR . "/themes/h5/main.view.php");
+			assert_true(!str_contains($src, 'tip">Copyright'),
+				"the home view no longer prints its own copy of the footer");
 		},
 
 		"the switch list offers all three layouts and desktop views stay untouched" => function () {
@@ -124,7 +211,7 @@
 			// IIS answers a blocked .php with a 404 error page whose body is not empty,
 			// so the status alone is not enough: what matters is that no source leaks.
 			foreach (array("main.view.php", "list.view.php", "view_article.view.php",
-				"foot.inc.php", "switch.inc.php") as $file)
+				"foot.inc.php") as $file)
 			{
 				$res = bbs_get("themes/h5/" . $file);
 				assert_true($res["status"] === 403 || $res["status"] === 404 || $res["body"] === "",
@@ -139,13 +226,31 @@
 			assert_contains("topbar", $home["body"], "the h5 home view, not the classic table");
 			assert_contains("h5.css?v=", $home["body"], "and its own stylesheet");
 
-			$list = bbs_get("list.php?sid=4&theme=h5");
-			assert_same(200, $list["status"], "list.php answered");
+			// the section and the topic are taken from what this deployment lists, never from ids that
+			// happen to exist on one box: a missing article answers 200 with the json envelope, so the
+			// status check passes either way and only the markup check notices - as a puzzle rather
+			// than as the skip this should be
+			$sections = array();
+			if (!preg_match('/list\.php\?sid=(\d+)/', $home["body"], $sections))
+			{
+				skip_test("the h5 home page links no section");
+			}
+
+			$list = bbs_get("list.php?sid=" . $sections[1] . "&theme=h5");
+			assert_same(200, $list["status"], "list.php answered for section " . $sections[1]);
 			assert_contains('class="post-item"', $list["body"],
 				"the h5 list view, not the borrowed desktop grid");
 
-			$article = bbs_get("view_article.php?id=472084&theme=h5");
-			assert_same(200, $article["status"], "view_article.php answered");
+			$links = array();
+			preg_match_all('/view_article\.php\?id=(\d+)/', $list["body"], $links);
+
+			if (count($links[1]) == 0)
+			{
+				skip_test("section " . $sections[1] . " lists no article an anonymous visitor may read");
+			}
+
+			$article = bbs_get("view_article.php?id=" . $links[1][0] . "&theme=h5");
+			assert_same(200, $article["status"], "view_article.php answered for article " . $links[1][0]);
 			assert_contains("article-card", $article["body"], "the h5 article view");
 
 			$desk = bbs_get("main.php?theme=default");

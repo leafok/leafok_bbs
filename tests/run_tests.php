@@ -165,11 +165,16 @@
 	}
 
 	$filter = $argv[1] ?? "";
-	$files = glob(__DIR__ . "/cases/*_test.php");
+
+	// a theme's own cases live under tests/themes, so adding a skin does not touch the shared suite
+	// and nothing that only a theme needs is placed inside the served tree; both directories are
+	// globbed into one sorted list, so the filter and the run order work the same across them
+	$files = array_merge((array) glob(__DIR__ . "/cases/*_test.php"),
+		(array) glob(__DIR__ . "/themes/*_test.php"));
 	sort($files);
 	if (!$files)
 	{
-		echo "No case files found under tests/cases\n";
+		echo "No case files found under tests/cases or tests/themes\n";
 		exit(1);
 	}
 

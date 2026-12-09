@@ -5,7 +5,6 @@
 		exit();
 	}
 
-	require_once __DIR__ . "/switch.inc.php";
 	require_once __DIR__ . "/../../../lib/lml.inc.php";
 	require_once __DIR__ . "/../../../lib/str_process.inc.php";
 
@@ -237,9 +236,9 @@ HTML;
 		'跳转版面 <select size="1" id="sid" name="sid" onchange="ch_sect(this.value);">' .
 		section_list_choices((string) $result_set["data"]["section_select_options"]) . '</select></form></div>';
 
-	if (function_exists("bbs_theme_switch_html"))
-	{
-		echo bbs_theme_switch_html();
-	}
+	// the theme's one footer, reached through the shared file so a borrowed page and this page print
+	// the same lines; $h5_own_nav keeps the account links off a page that has its own navigation
+	$h5_own_nav = true;
+	include __DIR__ . "/../../foot.inc.php";
 
 	echo '</div></body></html>';
