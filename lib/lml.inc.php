@@ -63,7 +63,7 @@ $lml_tag_def = array(
 	"/user" => array("</a>", NULL, ""),
 	"article" => array(NULL, "", ""),
 	"/article" => array("</a>", NULL, ""),
-	"marquee" => array("<marquee %s>", "", ""),
+	"marquee" => array("<marquee>", "", ""),
 	"/marquee" => array("</marquee>", NULL, ""),
 	"image" => array("<img src=\"%s\" border=0>", "", "%s"),
 	"flash" => array("<a class=\"s7\" href=\"%s\" target=_blank rel=\"noopener noreferrer\">View Flash</a>", "", ""),
@@ -85,6 +85,14 @@ function lml_url_filter(string $url) : string
 	}
 
 	return $url;
+}
+
+// color and size interpolate their parameter into a style attribute, where a semicolon or a
+// parenthesis would add declarations or a url() load taken from the posted text. The allowed
+// characters cover the values articles actually use (names, #hex, numbers, px/em/%)
+function lml_style_param(string $param) : string
+{
+	return (preg_match('/^[A-Za-z0-9#.% -]+$/', $param) ? $param : "");
 }
 
 function lml_tag_filter(string $tag_name, string | null $tag_arg, bool $quote_mode) : string
@@ -112,7 +120,7 @@ function lml_tag_filter(string $tag_name, string | null $tag_arg, bool $quote_mo
 							"#"  . intval($tag_arg) . "\" target=_blank rel=\"noopener noreferrer\">";
 			break;
 		case "color":
-			$tag_result = ($quote_mode ? "" : "<span style=\"color: " . $tag_arg . "\">");
+			$tag_result = ($quote_mode ? "" : "<span style=\"color: " . lml_style_param((string) $tag_arg) . "\">");
 			break;
 		case "/color":
 			$tag_result = ($quote_mode ? "" : "</span>");
@@ -129,6 +137,7 @@ function lml_tag_filter(string $tag_name, string | null $tag_arg, bool $quote_mo
 			}
 			break;
 		case "size":
+			$tag_arg = lml_style_param((string) $tag_arg);
 			$tag_result = "<span style=\"font-size: " .
 				(is_numeric($tag_arg) ? intval($tag_arg * 4) . "px" : $tag_arg) . "\">";
 			break;
@@ -462,10 +471,9 @@ function LML(string | null $str_in, int $width = 80, bool $quote_mode = false, b
 								$i--; // redo at current $i
 								continue;
 							}
-							else
-							{
-								continue; // Output current tag in plain text if line width exceeded
-							}
+							// The tag output is wider than a whole line on its own (a long URL). Emit it
+							// anyway: the caller wraps lines by its own width, while dropping it would
+							// lose the content
 						}
 
 						array_push($str_out, $tag_output_buf);

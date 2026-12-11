@@ -62,8 +62,27 @@
 			assert_same("<i>x</i>", LML("[italic]x[/i]"), "long and short italic tags must alias");
 		},
 		"plain html output tags" => function () {
-			assert_same("<marquee >x</marquee>", LML("[marquee]x[/marquee]"), "marquee without a parameter");
+			assert_same("<marquee>x</marquee>", LML("[marquee]x[/marquee]"), "marquee without a parameter");
 			assert_same("\n<p align=\"center\">x</p>\n", LML("[align center]x[/align]"), "align tag");
+		},
+		// marquee's parameter used to land in an unquoted attribute position, where a space
+		// starts another attribute, and color/size put theirs into a style attribute, where a
+		// semicolon or a parenthesis adds declarations or a url() load
+		"tag parameters cannot add attributes or css declarations" => function () {
+			assert_same("<marquee>x</marquee>", LML("[marquee onstart=alert(1)]x[/marquee]"),
+				"marquee takes no parameter");
+			assert_same('<span style="color: ">x</span>',
+				LML("[color red;background-image:url(https://evil.example/x)]x[/color]"),
+				"a color parameter cannot add declarations");
+			assert_same('<span style="font-size: ">x</span>',
+				LML("[size 1;position:fixed;inset:0]x[/size]"),
+				"a size parameter cannot add declarations");
+			assert_same('<span style="color: #ff0000">x</span>', LML("[color #ff0000]x[/color]"),
+				"hex colors still render");
+			assert_same('<span style="font-size: 48px">x</span>', LML("[size 12]x[/size]"),
+				"a numeric size is still scaled");
+			assert_same('<span style="font-size: 12px">x</span>', LML("[size 12px]x[/size]"),
+				"a size with a unit still renders");
 		},
 		"undefined and unclosed tags stay literal and escaped" => function () {
 			assert_same("[foo]x", LML("[foo]x"), "undefined tags must be printed literally");
@@ -121,6 +140,21 @@
 			assert_same("****", LML("[bwf]", 80, true), "[bwf] in quote mode");
 			assert_same("[]", LML("[left][right]"), "[left]/[right] brackets");
 			assert_same("[left][right]", LML("[left][right]", 80, true), "[left]/[right] in quote mode");
+		},
+		// A tag whose rendered output is wider than the whole line (a long url) used to be
+		// dropped in quote mode once the retry after a line break did not make it fit. The
+		// caller wraps lines by its own width, so the output is emitted instead of lost.
+		"an over-wide tag output is kept instead of dropped" => function () {
+			$url = "http://example.com/" . str_repeat("a", 100);
+
+			$quote = LML("[image $url]", 80, true);
+			assert_contains($url, $quote, "quote mode keeps the whole url");
+			assert_true(!str_contains($quote, "[image"), "and does not fall back to the literal tag");
+
+			assert_same('<img src="' . $url . '" border=0>', LML("[image $url]", 80, false),
+				"normal mode renders the image tag");
+			assert_contains('href="' . $url . '"', LML("[url $url]click[/url]", 80, false),
+				"a wide url still becomes the link target");
 		},
 		"line width wrapping counts wide characters" => function () {
 			assert_same("123\n45", LML("12345", 3), "ascii wrap at the given width");
