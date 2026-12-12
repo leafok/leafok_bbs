@@ -4,6 +4,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile/dockerfile.apache
+      args:
+        BBS_WS_BACKEND: ${BBS_WS_BACKEND:-bbsd:2345}
     ports:
       - "8080:8081"
     volumes:

@@ -24,7 +24,17 @@ FROM httpd:2.4
 
 # Copy the custom configuration file
 COPY ./Dockerfile/httpd-vhosts.conf /usr/local/apache2/conf/extra/httpd-vhosts.conf
-RUN sed -i 's/#Include conf\/extra\/httpd-vhosts.conf/Include conf\/extra\/httpd-vhosts.conf/' /usr/local/apache2/conf/httpd.conf \
+
+# The browser terminal's /wss proxy points at the LBBS WebSocket listener. The value is
+# baked here; override it with --build-arg/compose build args, or mount this file at run time
+ARG BBS_WS_BACKEND=bbsd:2345
+RUN printf '%s\n' \
+        '# WebSocket proxy for the browser terminal (built from BBS_WS_BACKEND)' \
+        'ProxyPass "/wss" "ws://'"$BBS_WS_BACKEND"'/" upgrade=websocket' \
+        'RequestHeader set X-Real-IP "%{REMOTE_ADDR}s"' \
+        'ProxyTimeout 3600' \
+        > /usr/local/apache2/conf/extra/wss.conf \
+    && sed -i 's/#Include conf\/extra\/httpd-vhosts.conf/Include conf\/extra\/httpd-vhosts.conf/' /usr/local/apache2/conf/httpd.conf \
     && sed -i 's/^#ServerName .*/ServerName localhost/' /usr/local/apache2/conf/httpd.conf
 
 # Copy web application files
@@ -33,6 +43,7 @@ COPY ./bbs /var/www/html/bbs
 COPY ./gen_ex /var/www/html/gen_ex
 COPY ./lib /var/www/html/lib
 COPY ./manage /var/www/html/manage
+COPY ./term /var/www/html/term
 RUN mkdir -p /var/www/html/bbs/cache \
     /var/www/html/bbs/upload \
     /var/www/html/bbs/images/face/upload_photo \
