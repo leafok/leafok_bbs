@@ -9,7 +9,7 @@
 	var term = new Terminal({
 		cursorBlink: true,
 		scrollback: 2000,
-		fontFamily: '"SF Mono", "PingFang SC", "PingFang TC", "Microsoft YaHei", Consolas, monospace',
+		fontFamily: '"SF Mono", Consolas, "Cascadia Mono", "DejaVu Sans Mono", "Liberation Mono", monospace, "PingFang SC", "Microsoft YaHei"',
 		fontSize: MAX_FONT,
 		theme: {
 			background: "#000000",
