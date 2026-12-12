@@ -1,0 +1,49 @@
+/* The terminal owns the window: an 80 column screen on a phone is already dense, and any
+   chrome around it costs rows the BBS can use. */
+HTML,BODY
+{
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	background-color: #000;
+	overflow: hidden;
+}
+
+#terminal
+{
+	position: fixed;
+	inset: 0;
+	padding: 4px;
+	box-sizing: border-box;
+}
+
+/* ios zooms the page when a focused field's text is below 16px; the helper textarea is
+   invisible, so its size is free and only needs to stop the zoom */
+.xterm .xterm-helper-textarea
+{
+	font-size: 16px !important;
+}
+
+#notice
+{
+	position: fixed;
+	inset: 0;
+	display: none;
+	align-items: center;
+	justify-content: center;
+	background-color: rgba(0, 0, 0, 0.85);
+	color: #ddd;
+	font: 15px/1.7 sans-serif;
+	text-align: center;
+	z-index: 10;
+}
+
+#notice.show
+{
+	display: flex;
+}
+
+#notice a
+{
+	color: #7ab7ff;
+}

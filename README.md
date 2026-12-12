@@ -40,6 +40,7 @@ Chinese version: [README.zh_CN.md](README.zh_CN.md)
   - User timezone support for localized date/time display
   - Theme support for major features
 - Optional Telnet access for login, article viewing, games, etc. (see [lbbs](https://github.com/leafok/lbbs) for details)
+- Optional browser terminal at `/term/`, backed by the lbbs WebSocket listener
 
 **Demo site:** https://fenglin.info/bbs/
 

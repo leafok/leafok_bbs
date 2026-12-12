@@ -40,6 +40,7 @@
   - 支持用户时区，本地化日期/时间显示
   - 主要功能支持主题定制
 - 可选Telnet方式的登陆访问、文章查看、游戏等功能（详见[lbbs](https://github.com/leafok/lbbs)）
+- `/term/` 提供可选的浏览器终端，连接 lbbs 的 WebSocket 监听端口
 
 **演示站点：** https://fenglin.info/bbs/
 

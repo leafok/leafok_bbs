@@ -45,8 +45,8 @@ RewriteRule \.view\.php$ - [F,L,NC]
 # Build and dependency manifests that live in this directory.
 RewriteRule ^(?:Dockerfile|composer\.(?:json|lock)|package(?:-lock)?\.json)(?:/|$) - [F,L,NC]
 
-# Only the bundled axios/jquery build may be served from node_modules.
-RewriteRule ^node_modules/(?!(?:axios|jquery)/dist/(?:axios|jquery)\.min\.js$) - [F,L,NC]
+# Only the bundled axios/jquery build and the terminal's xterm files may be served from node_modules.
+RewriteRule ^node_modules/(?!(?:(?:axios|jquery)/dist/(?:axios|jquery)\.min\.js|@xterm/(?:xterm/(?:lib/xterm\.js|css/xterm\.css)|addon-fit/lib/addon-fit\.js))$) - [F,L,NC]
 
 </IfModule>
 #

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>BBS 终端</title>
+<link rel="stylesheet" href="/node_modules/@xterm/xterm/css/xterm.css">
+<link rel="stylesheet" href="term.css">
+</head>
+<body>
+<div id="terminal" aria-label="BBS 终端"></div>
+<div id="notice">
+	<div>
+		<p id="notice_text">连接已断开。</p>
+		<p><a href="" id="notice_reload">重新连接</a></p>
+	</div>
+</div>
+<noscript>需要启用 JavaScript 才能使用终端。</noscript>
+<script src="/node_modules/@xterm/xterm/lib/xterm.js"></script>
+<script src="/node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+<script src="term.js"></script>
+</body>
+</html>
