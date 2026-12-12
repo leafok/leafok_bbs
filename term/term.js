@@ -11,9 +11,27 @@
 		scrollback: 2000,
 		fontFamily: '"SF Mono", Consolas, "Cascadia Mono", "DejaVu Sans Mono", "Liberation Mono", monospace, "PingFang SC", "Microsoft YaHei"',
 		fontSize: MAX_FONT,
+		// Classic VGA palette: xterm's default Tango palette renders a black background as
+		// grey, which turns the BBS art's \033[40m runs into visible blocks
 		theme: {
 			background: "#000000",
-			foreground: "#c8c8c8"
+			foreground: "#c8c8c8",
+			black: "#000000",
+			red: "#800000",
+			green: "#008000",
+			yellow: "#808000",
+			blue: "#000080",
+			magenta: "#800080",
+			cyan: "#008080",
+			white: "#c0c0c0",
+			brightBlack: "#808080",
+			brightRed: "#ff0000",
+			brightGreen: "#00ff00",
+			brightYellow: "#ffff00",
+			brightBlue: "#0000ff",
+			brightMagenta: "#ff00ff",
+			brightCyan: "#00ffff",
+			brightWhite: "#ffffff"
 		}
 	});
 
