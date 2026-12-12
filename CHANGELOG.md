@@ -5,6 +5,8 @@ Chinese version: [CHANGELOG.zh_CN.md](CHANGELOG.zh_CN.md)
 ## December 2026
 
 - Added a mobile theme with main, list and article views
+- Add H5 theme by @ytht
+- Add web-based terminal client for LBBS
 
 ## November 2026
 
