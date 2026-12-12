@@ -254,6 +254,18 @@ window.addEventListener("load", () => {
 				<tr>
 					<td align="center" height="10"></td></tr>
 				<tr>
+					<td align="center" bgcolor="#ececec" style="color:orange;font-size:14px;font-family:楷体;">
+		    			怀旧经典
+					</td></tr>
+				<tr>
+					<td align="center" height="10"></td></tr>
+				<tr>
+					<td align="center">
+						<a class="s2" href="/term" target="_blank">Web终端</a><img src="images/new1.gif"><br>
+					</td></tr>
+				<tr>
+					<td align="center" height="10"></td></tr>
+				<tr>
 					<td align="center" height="2" bgcolor="#bdb76b"></td></tr>
 				<tr>
 					<td align="center" height="10"></td></tr>
