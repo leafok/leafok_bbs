@@ -31,19 +31,6 @@
 	term.open(el);
 	el.addEventListener("click", function () { term.focus(); });
 
-	// The browser closes the tab on Ctrl-W before the page sees the key, so the terminal
-	// offers Alt-W as the same Ctrl-W the editor expects (its other binding is Ctrl-X)
-	term.attachCustomKeyEventHandler(function (e) {
-		if (e.type === "keydown" && e.altKey && !e.ctrlKey && !e.metaKey &&
-			e.key.toLowerCase() === "w") {
-			if (ws !== null && ws.readyState === WebSocket.OPEN) {
-				ws.send(encoder.encode("\u0017"));
-			}
-			return false;
-		}
-		return true;
-	});
-
 	function endpoint() {
 		var scheme = (location.protocol === "https:" ? "wss://" : "ws://");
 		return scheme + location.host + "/wss";
