@@ -483,7 +483,7 @@
 
 		if ($filesize > 0)
 		{
-			if ($filesize > 1024 * 1024 * 2)
+			if (!upload_attachment_size_ok($filesize, $BBS_upload_size_limit))
 			{
 				$result_set["return"]["code"] = -1;
 				array_push($result_set["return"]["errorFields"], array(
@@ -508,50 +508,14 @@
 				exit(json_encode($result_set));
 			}
 
-			$ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-			switch ($ext)
-			{
-				case "bmp":
-				case "gif":
-				case "jpg":
-				case "jpeg":
-				case "png":
-				case "tif":
-				case "tiff":
-				case "txt":
-				case "zip":
-				case "rar":
-					break;
-				default:
-					$result_set["return"]["code"] = -1;
-					array_push($result_set["return"]["errorFields"], array(
-						"id" => "attachment",
-						"errMsg" => "不支持的文件扩展名",
-					));
-
-					mysqli_close($db_conn);
-					exit(json_encode($result_set));
-			}
-
-			$finfo = new finfo(FILEINFO_MIME_TYPE);
-			$mime_type = $finfo->file($attachment['tmp_name']);
-			$real_ext = array_search($mime_type, array(
-					'txt' => 'text/plain',
-					'bmp' => 'image/x-ms-bmp',
-					'jpg' => 'image/jpeg',
-					'png' => 'image/png',
-					'gif' => 'image/gif',
-					'tif' => 'image/tiff',
-					'rar' => 'application/x-rar',
-					'zip' => 'application/zip',
-					), true);
-
-			if ($real_ext === false)
+			$upload_type = upload_attachment_check($filename, (string) $attachment['tmp_name']);
+			if ($upload_type != UPLOAD_ATTACHMENT_OK)
 			{
 				$result_set["return"]["code"] = -1;
 				array_push($result_set["return"]["errorFields"], array(
 					"id" => "attachment",
-					"errMsg" => "不支持的文件格式",
+					"errMsg" => ($upload_type == UPLOAD_ATTACHMENT_BAD_EXT ?
+						"不支持的文件扩展名" : "不支持的文件格式"),
 				));
 
 				mysqli_close($db_conn);

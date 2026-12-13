@@ -58,6 +58,11 @@ composer install --prefer-dist --no-scripts --no-progress
 ```bash
 npm install
 ```
+- PHP 需要允许附件的大小：在 `php.ini`（例如 `/etc/php/8.4/fpm/php.ini`）中设置
+  `upload_max_filesize = 12M`、`post_max_size = 48M`，然后重载 php-fpm。这两个值与默认配置
+  `$BBS_upload_size_limit = 10`（MB）、`$BBS_upload_count_limit = 3` 对应：前者限制单个文件，
+  后者覆盖一次发帖的全部文件加请求开销。Docker 镜像已在 `Dockerfile/php.ini` 中设置好；
+  站前若有反向代理，也要放开请求体限制（nginx：`client_max_body_size 48m`）。
 
 ### 2. 数据库设置
 - 导入数据库结构文件 `TODO/sql/db_stru.sql`
@@ -80,6 +85,10 @@ npm install
 
 ### 4. 站点个性化配置
 - 修改 `lib/common.inc.php` 文件
+- 附件上传：`$BBS_upload_size_limit`（MB，默认 10）与 `$BBS_upload_count_limit`（默认 3）。
+  PHP 的限制需要不小于它们：`upload_max_filesize` 至少等于单文件上限，`post_max_size` 覆盖一次
+  发帖的全部文件（默认值对应 12M 与 48M）。站前若有反向代理，其请求体限制也要放开
+  （nginx：`client_max_body_size`）。
 - `www/`（演示站点首页）是另一个仓库的 submodule，该仓库**不对外开放**。
 
 ### 5. 目录权限

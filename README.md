@@ -58,6 +58,13 @@ composer install --prefer-dist --no-scripts --no-progress
 ```bash
 npm install
 ```
+- PHP must accept the attachment sizes: set `upload_max_filesize = 12M` and
+  `post_max_size = 48M` in `php.ini` (for example `/etc/php/8.4/fpm/php.ini`) and reload
+  php-fpm. These match the defaults `$BBS_upload_size_limit = 10` (MB) and
+  `$BBS_upload_count_limit = 3`: `upload_max_filesize` covers one file, `post_max_size`
+  covers all files of one post plus the request overhead. The Docker image ships both values
+  in `Dockerfile/php.ini`. A reverse proxy in front needs its body limit raised as well
+  (nginx: `client_max_body_size 48m`).
 
 ### 2. Database Setup
 - Import the database structure from `TODO/sql/db_stru.sql`
@@ -80,6 +87,10 @@ npm install
 
 ### 4. Site Customization
 - Modify `lib/common.inc.php` for site-specific configurations
+- Attachment uploads: `$BBS_upload_size_limit` (MB, default 10) and `$BBS_upload_count_limit`
+  (default 3). PHP must accept the same sizes: raise `upload_max_filesize` to at least the per-file
+  limit and `post_max_size` to cover one post's files (12M and 48M match the defaults). A reverse
+  proxy in front needs its body limit raised too (nginx: `client_max_body_size`).
 - `www/` (the demo site landing pages) is a submodule of a separate repository that is  **not public**.
 
 ### 5. Directory Permissions

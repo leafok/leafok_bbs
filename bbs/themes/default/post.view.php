@@ -231,7 +231,7 @@ else if ($quote)
 		<td>
 			单个文件大小不能超过<?= $BBS_upload_size_limit; ?>M，
 			单次上传不超过<?= $BBS_upload_count_limit; ?>个文件<br />
-			文件类型限于BMP，GIF，JPEG，PNG，TIFF，TXT，ZIP，RAR<br />
+			文件类型限于BMP，GIF，JPEG，PNG，TIFF，WEBP，TXT，CSV，MD，PDF，DOC/DOCX，XLS/XLSX，PPT/PPTX，ODT/ODS/ODP，ZIP，RAR，7Z<br />
 	  		<INPUT TYPE="file" size="40" name="attachment[]" id="attachment" multiple>
 <?php
 	if ($result_set["data"]["id"] != 0) // Modify article
