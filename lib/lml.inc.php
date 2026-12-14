@@ -8,6 +8,7 @@ define("_BBS_LML_LIB_", 1);
 $lml_total_exec_duration = 0; // Accumulated render time, reported by foot.inc.php
 
 $lml_tag_disabled = false;
+$ansi_color_disabled = false;
 $lml_tag_quote_level = 0;
 $lml_tag_quote_color = array(
 	"#a0a010", // yellow
@@ -29,7 +30,7 @@ $lml_tag_ansi_color = array(
 $lml_tag_def = array(
 	// Definition of tuple: lml_tag => array(lml_output, default_param, quote_mode_output)
 	"plain" => array(NULL, NULL, NULL),
-	"nolml" => array("", NULL, ""), // deprecated
+	"nolml" => array(NULL, NULL, NULL), // suppress LML tags, keep ANSI colours
 	"lml" => array("", NULL, ""),   // deprecated
 	"align" => array("\n<p align=\"%s\">", "", ""),
 	"/align" => array("</p>\n", "", ""),
@@ -99,6 +100,7 @@ function lml_tag_filter(string $tag_name, string | null $tag_arg, bool $quote_mo
 {
 	global $BBS_theme_current;
 	global $lml_tag_disabled;
+	global $ansi_color_disabled;
 	global $lml_tag_quote_level;
 	global $lml_tag_quote_color;
 
@@ -108,7 +110,12 @@ function lml_tag_filter(string $tag_name, string | null $tag_arg, bool $quote_mo
 	{
 		case "plain":
 			$lml_tag_disabled = true;
+			$ansi_color_disabled = true;
 			$tag_result = ($quote_mode ? "[plain]" : "");
+			break;
+		case "nolml":
+			$lml_tag_disabled = true;
+			$tag_result = ($quote_mode ? "[nolml]" : "");
 			break;
 		case "link":
 		case "url":
@@ -153,6 +160,7 @@ function LML(string | null $str_in, int $width = 80, bool $quote_mode = false, b
 
 	global $lml_total_exec_duration;
 	global $lml_tag_disabled;
+	global $ansi_color_disabled;
 	global $lml_tag_quote_level;
 	global $lml_tag_quote_color;
 	global $lml_tag_ansi_color;
@@ -180,6 +188,7 @@ function LML(string | null $str_in, int $width = 80, bool $quote_mode = false, b
 	$tag_name_found = false;
 
 	$lml_tag_disabled = false;
+	$ansi_color_disabled = false;
 	$lml_tag_quote_level = 0;
 
 	$line_width = 0;
@@ -224,7 +233,7 @@ function LML(string | null $str_in, int $width = 80, bool $quote_mode = false, b
 			$new_line = false;
 		}
 		
-		if (!$quote_mode && !$lml_tag_disabled && $str_in[$i] == "\033" && $i + 1 < $str_in_len && $str_in[$i + 1] == "[") // Escape sequence
+		if (!$quote_mode && !$ansi_color_disabled && $str_in[$i] == "\033" && $i + 1 < $str_in_len && $str_in[$i + 1] == "[") // Escape sequence
 		{
 			$valid_ansi_color = false;
 			$highlight = false;

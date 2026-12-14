@@ -92,6 +92,19 @@
 			assert_same("[b]x[/b]", LML("[plain][b]x[/b]"), "tags after [plain] must stay literal");
 			assert_same("<strong>x</strong>[b]y[/b]", LML("[b]x[/b][plain][b]y[/b]"), "tags before [plain] must still render");
 		},
+		// [plain] turns tags and ANSI colour off; [nolml] turns tags off only. Both apply to
+		// the rest of the string: a later [lml] does not re-enable tag processing.
+		"nolml disables tags but keeps ansi colours" => function () {
+			assert_same("[b]x[/b]<span style=\"color: red\">R</span>",
+				LML("[nolml][b]x[/b]\033[31mR\033[0m"),
+				"tags after [nolml] stay literal while ansi colour still renders");
+			assert_same("[b]x[/b][31mR[0m", LML("[plain][b]x[/b]\033[31mR\033[0m"),
+				"[plain] also turns ansi colour off");
+			assert_same("[b]a[/b][lml][b]b[/b]", LML("[nolml][b]a[/b][lml][b]b[/b]"),
+				"a later [lml] does not re-enable tags");
+			assert_same("[nolml][b]x[/b]", LML("[nolml][b]x[/b]", 80, true),
+				"quote mode keeps the marker and the literal tags");
+		},
 		"url tag rejects dangerous schemes" => function () {
 			$expected = "<a class=\"s7\" href=\"#\" target=_blank rel=\"noopener noreferrer\">t</a>";
 			assert_same($expected, LML("[url javascript:alert(1)]t[/url]"), "javascript: must be neutralized");
