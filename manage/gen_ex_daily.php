@@ -49,5 +49,21 @@
 			echo ("Open output error!");
 			exit();
 		}
+
+		// Every package embeds gen_ex/index.html, and gen_ex_section packed each rebuilt
+		// section before the index above was written; re-pack all once the index is fresh.
+		// Quiet on success; a failure goes to stderr (cron sees it) and the error log
+		echo ("打包下载包中...\n");
+
+		$pack_lines = array();
+		$pack_status = -1;
+		exec($PHP_bin . " ./gen_ex_pack.php all 2>&1", $pack_lines, $pack_status);
+		if ($pack_status !== 0)
+		{
+			fwrite(STDERR, implode("\n", $pack_lines) . "\n");
+			error_log("gen_ex_pack all failed (status " . $pack_status . "): " .
+				trim(implode("\n", $pack_lines)));
+			exit(1);
+		}
 	}
 ?>
