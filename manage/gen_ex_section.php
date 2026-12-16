@@ -87,6 +87,20 @@
 	}
 
 	mysqli_close($db_conn);
+
+	// Refresh the desktop client package for the section just rebuilt. The "尚未生成" refusal
+	// also prints the [sid] marker, so the success line ("[sid]title -> path") and the exit
+	// code are what tell a finished pack from a refused one
+	$pack_lines = array();
+	$pack_status = -1;
+	exec($PHP_bin . " ./gen_ex_pack.php " . intval($sid) . " 2>&1", $pack_lines, $pack_status);
+	$pack_output = implode("\n", $pack_lines);
+	if ($pack_status !== 0 || !str_contains($pack_output, "[" . intval($sid) . "]") ||
+		!str_contains($pack_output, " -> "))
+	{
+		error_log("gen_ex_pack failed for section " . intval($sid) . " (status " . $pack_status . "): " .
+			trim($pack_output));
+	}
 ?>
 <html>
 	<head>

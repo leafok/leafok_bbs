@@ -42,7 +42,8 @@
 			($row["ex_update"] ? "<font color=red>[需要更新]</font>" : "") .
 			"(" . $row["ex_gen_tm"] . ")...");
 ?>
-			<a href="#" onclick="return bbs_post('gen_ex_section.php', {sid: <?= intval($row["SID"]); ?>});">生成</a><br />
+			<a href="#" onclick="return bbs_post('gen_ex_section.php', {sid: <?= intval($row["SID"]); ?>});">生成</a>
+			<a href="#" onclick="return bbs_post('gen_ex_pack_section.php', {sid: <?= intval($row["SID"]); ?>});">打包</a><br />
 <?php
 	}
 	mysqli_free_result($rs);
@@ -50,6 +51,7 @@
 	mysqli_close($db_conn);
 ?>
 			目录...<a href="#" onclick="return bbs_post('gen_ex_context.php', {});">生成</a><br>
+			下载包...<a href="#" onclick="return bbs_post('gen_ex_pack_all.php', {}, '重新打包全部精华区下载包？');">打包</a><br>
 		</p>
 		<p><a href="#" onclick="return bbs_post('delete_ex.php', {}, '真的要删除全部精华吗？');">删除精华</a></p>
 	</body>

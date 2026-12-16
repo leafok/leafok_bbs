@@ -14,6 +14,8 @@
 		"photo_process.php",
 		"gen_ex_section.php",
 		"gen_ex_context.php",
+		"gen_ex_pack_section.php",
+		"gen_ex_pack_all.php",
 		"delete_ex.php",
 	);
 

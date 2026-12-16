@@ -20,7 +20,7 @@
 
 	return array(
 		"guest requests to gen_ex admin pages redirect to the login form" => function () use ($manage_base) {
-			foreach (array("gen_ex.php", "gen_ex_context.php") as $page)
+			foreach (array("gen_ex.php", "gen_ex_context.php", "gen_ex_pack_section.php", "gen_ex_pack_all.php") as $page)
 			{
 				$res = genex_manage_get($manage_base, $page);
 				$location = $res["headers"]["location"] ?? "";
@@ -43,6 +43,7 @@
 				"gen_ex_list.php" => "Invalid usage",
 				"gen_ex_daily.php" => "Invalid usage",
 				"gen_ex_section_index.php" => "Invalid usage",
+				"gen_ex_pack.php" => "Invalid usage",
 			);
 
 			foreach ($pages as $page => $body)
