@@ -22,6 +22,29 @@ if (!defined("_BBS_SESSION_INIT_"))
 	{
 		if (!isset($_SESSION["BBS_uid"]) || $_SESSION["BBS_uid"] == 0)
 		{
+			// The bbsviewer client names its JSON views explicitly with tn=; a redirect to
+			// the HTML login page has no meaning there, so answer in the page envelope
+			$client_theme = "";
+			if (isset($_GET["tn"]) && is_string($_GET["tn"]))
+			{
+				$client_theme = trim($_GET["tn"]);
+			}
+
+			if ($client_theme == "bbsviewer")
+			{
+				$msg_text = ($msg == 2 ? "您已被强制退出，请重新登陆" :
+					($msg == 3 ? "会话已过期，请重新登陆" : "你需要登录才能访问该页面"));
+
+				header("Content-Type: application/json; charset=utf-8");
+				exit(json_encode(array(
+					"return" => array(
+						"code" => -1,
+						"message" => $msg_text,
+						"errorFields" => array(),
+					),
+				)));
+			}
+
 			$redir = $_SERVER["SCRIPT_NAME"] .
 				(isset($_SERVER["QUERY_STRING"]) ? "?" . $_SERVER["QUERY_STRING"] : "");
 			header ("Location: ../bbs/index.php?msg=$msg&redir=" . urlencode($redir));

@@ -56,7 +56,7 @@
 			$rpp = $BBS_view_rpp_options[0];
 		}
 
-		$theme_name = (isset($_GET["tn"]) ? trim($_GET["tn"]) : $_SESSION["BBS_theme_name"]);
+		$theme_name = (isset($_GET["tn"]) && is_string($_GET["tn"]) ? trim($_GET["tn"]) : $_SESSION["BBS_theme_name"]);
 
 		// Special themes
 		if ($theme_name == "portal")
@@ -64,6 +64,10 @@
 			$rpp = 1;
 		}
 		else if ($theme_name == "xml")
+		{
+			$rpp = PHP_INT_MAX;
+		}
+		else if ($theme_name == "bbsviewer")
 		{
 			$rpp = PHP_INT_MAX;
 		}

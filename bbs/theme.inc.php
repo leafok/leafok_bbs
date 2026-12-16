@@ -71,6 +71,20 @@ if (!defined("_BBS_THEME_INIT_"))
 		"export_xml" => array(
 			"view/view_article" => "export_article_xml.view.php",
 		),
+		// JSON feed for the desktop client: the views never render markup for a browser,
+		// they serialize $result_set and the section tree so the client can draw its own
+		// list, article tabs and offline library
+		"bbsviewer" => array(
+			"view/list" => "list.view.php",
+			"view/view_article" => "view_article.view.php",
+			"view/section_tree" => "section_tree.view.php",
+		),
+	);
+
+	// Themes that are only served when a request names them explicitly with tn= (the desktop
+	// client's JSON views). They are not offered as a visitor's layout choice
+	$BBS_theme_explicit_only = array(
+		"bbsviewer" => true,
 	);
 
 	$BBS_theme_current = "";
@@ -83,6 +97,18 @@ if (!defined("_BBS_THEME_INIT_"))
 	function theme_select(string $wanted, string $saved, string $user_agent) : string
 	{
 		global $BBS_theme_set;
+		global $BBS_theme_explicit_only;
+
+		// Themes in this list are served only when a request names them with tn=; they are
+		// never a visitor's saved layout, so ?theme=, the cookie and the session ignore them
+		if (isset($BBS_theme_explicit_only[$wanted]))
+		{
+			$wanted = "";
+		}
+		if (isset($BBS_theme_explicit_only[$saved]))
+		{
+			$saved = "";
+		}
 
 		if ($wanted != "")
 		{

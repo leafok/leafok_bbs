@@ -81,8 +81,15 @@
 		function bbs_render(string $view, array $result_set) : string
 		{
 			global $db_conn;
+			global $BBS_theme_set;
 
-			$file = get_theme_file($view, $_SESSION["BBS_theme_name"] ?? "");
+			// A tn= naming a registered theme applies to this request only: the XML feeds and
+			// the desktop client's JSON views are called that way, never through a saved choice
+			$theme = (isset($_GET["tn"]) && is_string($_GET["tn"]) &&
+				isset($BBS_theme_set[trim($_GET["tn"])]) ?
+				trim($_GET["tn"]) : ($_SESSION["BBS_theme_name"] ?? ""));
+
+			$file = get_theme_file($view, $theme);
 			if ($file == null)
 			{
 				bbs_json($result_set); // ends the response and closes the connection
