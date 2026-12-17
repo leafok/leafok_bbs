@@ -370,8 +370,8 @@
 		<tr height="10">
 			<td colspan="3"></td></tr>
 		<tr valign="top">
-			<form action="list.php" method="get" id="change_page" name="change_page">
 			<td width="40%" style="color: #909090">
+			<form action="list.php" method="get" id="change_page" name="change_page">
 				<input type="hidden" id="sid" name="sid" value="{$result_set['data']['sid']}">
 				<input type="hidden" id="reply" name="reply" value="{$result_set['data']['reply']}">
 				<input type="hidden" id="ex" name="ex" value="{$result_set['data']['ex']}">
@@ -417,16 +417,16 @@
 	$search_text_h = htmlspecialchars((string) $result_set['data']['search_text'], ENT_QUOTES | ENT_HTML401, 'UTF-8');
 
 	echo <<<HTML
+			</form>
 			</td>
 			<td width="35%">
 				<font color="#909090">查找文章</font>
-				<input type="text" id="search_text" name="search_text" value="{$search_text_h}" size="15"> <input type="image" src="images/search.gif" alt="按主题内容查找文章" border="0"></a>
+				<input type="text" id="search_text" name="search_text" value="{$search_text_h}" size="15" form="change_page"> <input type="image" src="images/search.gif" alt="按主题内容查找文章" border="0" form="change_page">
 				<a class="s8" href="search_form_v2.php?sid={$result_set['data']['sid']}" target="_blank" title="全功能检索">高级</a>&nbsp;
 			</td>
-			</form>
 			<td width="25%" align="right">
 				<form action="" method="get" id="change_section" name="change_section">
-					<select size="1" id="sid" name="sid" onchange="ch_sect(this.value);">
+					<select size="1" id="section_sid" name="sid" onchange="ch_sect(this.value);">
 						{$section_options}
 					</select>
 				</form>
