@@ -5,8 +5,10 @@ Chinese version: [CHANGELOG.zh_CN.md](CHANGELOG.zh_CN.md)
 ## December 2026
 
 - Added a mobile theme with main, list and article views
-- Add H5 theme by @ytht
-- Add web-based terminal client for LBBS
+- Added H5 theme by @ytht
+- Added web-based terminal client for LBBS
+- Restored database schema for Innbbsd
+- Restored server-side support for BBSviewer, including downloadable packages of generated excerpt pages
 
 ## November 2026
 
