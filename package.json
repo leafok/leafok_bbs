@@ -6,7 +6,7 @@
   "dependencies": {
     "@xterm/addon-fit": "^0.10.0",
     "@xterm/xterm": "^5.5.0",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "jquery": "^3.8.0"
   },
   "scripts": {
