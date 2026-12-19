@@ -1,7 +1,7 @@
 <?php
 	// The phone footer: which layout is in use and the link out of it, who owns the software, and
 	// what this request cost. The account links the shared footer prints (注册, 密码重置, 在线用户,
-	// 查看消息, 上传管理, 版块设定, 系统管理, 常见问题) are not repeated here - the phone pages carry
+	// 查看信件, 上传管理, 版块设定, 系统管理, 常见问题) are not repeated here - the phone pages carry
 	// the navigation their own headers offer.
 
 	$theme_switch_links = theme_switch_links();

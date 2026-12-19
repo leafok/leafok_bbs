@@ -57,7 +57,7 @@
 	if ($_SESSION["BBS_uid"] > 0)
 	{
 		echo <<<HTML
-			| <a class="s4" href="msg_read.php" target=_blank>查看消息</a>
+			| <a class="s4" href="msg_read.php" target=_blank>查看信件</a>
 			| <a class="s4" href="upload_manage.php" target=_blank>上传管理</a>
 		HTML;
 	}

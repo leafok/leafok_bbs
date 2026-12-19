@@ -71,7 +71,7 @@ window.addEventListener("load", () => {
 		if ($result_set["data"]["new_msg"] > 0)
 		{
 ?>
-		[<a class="s6" href="msg_read.php" target=_blank><?= $result_set["data"]["new_msg"]; ?>条新消息</a>]
+		[<a class="s6" href="msg_read.php" target=_blank><?= $result_set["data"]["new_msg"]; ?>封新信件</a>]
 <?php
 		}
 ?>

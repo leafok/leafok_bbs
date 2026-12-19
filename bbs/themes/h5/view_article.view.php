@@ -361,7 +361,7 @@ HTML;
 		$article_ctrl_bar = "";
 		if ($_SESSION["BBS_priv"]->checkpriv(0, S_MSG) && $_SESSION["BBS_uid"] != $article["uid"])
 		{
-			$article_ctrl_bar .= '<a href="msg_read.php?sent=1&uid=' . $article["uid"] . '">消息</a>';
+			$article_ctrl_bar .= '<a href="msg_read.php?sent=1&uid=' . $article["uid"] . '">信件</a>';
 		}
 		if ($article["visible"])
 		{

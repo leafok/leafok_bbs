@@ -38,7 +38,7 @@
 	if (count($msg_id_list) == 1)
 	{
 		$result_set["return"]["code"] = -1;
-		$result_set["return"]["message"] = "没有选中消息";
+		$result_set["return"]["message"] = "没有选中信件";
 
 		mysqli_close($db_conn);
 		exit(json_encode($result_set));

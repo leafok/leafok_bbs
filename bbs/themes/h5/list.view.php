@@ -28,7 +28,7 @@
 	{
 		if ($_SESSION["BBS_new_msg"] > 0)
 		{
-			$top_right_info .= '<a href="msg_read.php">' . $_SESSION["BBS_new_msg"] . ' 条新消息</a>';
+			$top_right_info .= '<a href="msg_read.php">' . $_SESSION["BBS_new_msg"] . ' 封新信件</a>';
 		}
 		$top_right_info .= '<a href="update_pref.php">' .
 			htmlspecialchars((string) $_SESSION["BBS_username"], ENT_QUOTES, 'UTF-8') .

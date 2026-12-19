@@ -20,7 +20,7 @@
 	else
 	{
 		$account_links = ($_SESSION["BBS_uid"] > 0) ?
-			'<a href="update_pref.php">个人设定</a> | <a href="msg_read.php">查看消息</a> | ' :
+			'<a href="update_pref.php">个人设定</a> | <a href="msg_read.php">查看信件</a> | ' :
 			'<a href="user_reg.php">用户注册</a> | <a href="user_reset_pass.php">密码重置</a> | ';
 
 		$nav_row = '<p class="h5-links">' . $account_links .

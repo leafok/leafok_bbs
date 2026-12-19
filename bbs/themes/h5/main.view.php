@@ -72,7 +72,7 @@
 	{
 		if ($result_set["data"]["new_msg"] > 0)
 		{
-			echo '<a href="msg_read.php">' . $result_set["data"]["new_msg"] . ' 条新消息</a>';
+			echo '<a href="msg_read.php">' . $result_set["data"]["new_msg"] . ' 封新信件</a>';
 		}
 		echo '<a href="update_pref.php">' .
 			htmlspecialchars((string) $result_set["data"]["username"], ENT_QUOTES, 'UTF-8') .

@@ -51,7 +51,7 @@
 		if ($_SESSION["BBS_new_msg"] > 0)
 		{
 			$top_right_info .= <<<HTML
-				[<a class="s6" href="msg_read.php" target="_blank">{$_SESSION["BBS_new_msg"]}条新消息</a>]
+				[<a class="s6" href="msg_read.php" target="_blank">{$_SESSION["BBS_new_msg"]}条新信件</a>]
 			HTML;
 		}
 

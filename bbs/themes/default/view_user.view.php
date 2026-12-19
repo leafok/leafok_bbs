@@ -369,7 +369,7 @@ window.addEventListener("load", () => {
 		}
 		if (!$result_set["data"]["p_msg"])
 		{
-?><span style="color: red">限制消息</span><?php
+?><span style="color: red">限制信件</span><?php
 		}
 	}
 	else
@@ -438,7 +438,7 @@ window.addEventListener("load", () => {
 	if ($_SESSION["BBS_priv"]->checkpriv(0, S_MSG) && $result_set["data"]["uid"] != $BBS_sys_uid)
 	{
 ?>
-					<a class="s2" href="msg_read.php?sent=1&uid=<?= $result_set["data"]["uid"]; ?>" target=_blank>发送消息</a>
+					<a class="s2" href="msg_read.php?sent=1&uid=<?= $result_set["data"]["uid"]; ?>" target=_blank>发送信件</a>
 <?php
 	}
 
@@ -493,7 +493,7 @@ window.addEventListener("load", () => {
 							<select id="sid" name="sid" size="1">
 								<option value="0">全站发帖</option>
 								<option value="-1">用户登录</option>
-								<option value="-2">站内消息</option>
+								<option value="-2">站内信件</option>
 <?php
 		foreach ($result_set["data"]["section_hierachy"] as $c_index => $section_class)
 		{

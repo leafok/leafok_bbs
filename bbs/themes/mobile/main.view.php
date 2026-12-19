@@ -29,7 +29,7 @@
 
 		if ($data["new_msg"] > 0)
 		{
-			$hello = '<a class="s6" href="msg_read.php">' . intval($data["new_msg"]) . '条新消息</a> ' . $hello;
+			$hello = '<a class="s6" href="msg_read.php">' . intval($data["new_msg"]) . '封新信件</a> ' . $hello;
 		}
 
 		$hello .= ' <a class="s6" href="logout.php">退出</a>';
