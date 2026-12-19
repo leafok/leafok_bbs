@@ -29,28 +29,35 @@
 	$nickname = "";
 	if ($uid > 0)
 	{
-		$sql = "SELECT nickname FROM user_pubinfo WHERE UID = $uid";
-
-		$rs = mysqli_query($db_conn, $sql);
-		if ($rs == false)
+		if (!$_SESSION["BBS_priv"]->checkpriv(0, S_MSG) || $uid == $BBS_sys_uid)
 		{
-			$result_set["return"]["code"] = -2;
-			$result_set["return"]["message"] = bbs_db_error_logged("Query user error: ", mysqli_error($db_conn));
-
-			mysqli_close($db_conn);
-			exit(json_encode($result_set));
-		}
-
-		if ($row = mysqli_fetch_array($rs))
-		{
-			$nickname = $row["nickname"];
+			$uid = 0;
 		}
 		else
 		{
-			$result_set["return"]["code"] = -1;
-			$result_set["return"]["message"] = "用户不存在";
+			$sql = "SELECT nickname FROM user_pubinfo WHERE UID = $uid";
+
+			$rs = mysqli_query($db_conn, $sql);
+			if ($rs == false)
+			{
+				$result_set["return"]["code"] = -2;
+				$result_set["return"]["message"] = bbs_db_error_logged("Query user error: ", mysqli_error($db_conn));
+
+				mysqli_close($db_conn);
+				exit(json_encode($result_set));
+			}
+
+			if ($row = mysqli_fetch_array($rs))
+			{
+				$nickname = $row["nickname"];
+			}
+			else
+			{
+				$result_set["return"]["code"] = -1;
+				$result_set["return"]["message"] = "用户不存在";
+			}
+			mysqli_free_result($rs);
 		}
-		mysqli_free_result($rs);
 	}
 
 	$unread_msg_count = 0;
@@ -147,6 +154,7 @@
 		array_push($result_set["data"]["messages"], array(
 			"mid" => $row["MID"],
 			"uid" => ($sent ? $row["toUID"] : $row["fromUID"]),
+			"subject" => $row["subject"],
 			"content" => $row["content"],
 			"send_dt" => (new DateTimeImmutable($row["send_dt"]))->setTimezone($_SESSION["BBS_user_tz"]),
 			"new" => $row["new"],

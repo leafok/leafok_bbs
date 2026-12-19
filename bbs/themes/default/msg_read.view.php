@@ -8,7 +8,7 @@
 <html>
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-<title>查看消息——<?= ($result_set["data"]["sent"] ? "发件箱" : "收件箱"); ?></title>
+<title>查看信件——<?= ($result_set["data"]["sent"] ? "发件箱" : "收件箱"); ?></title>
 <link rel="stylesheet" href="css/default.css" type="text/css">
 <script src="/node_modules/axios/dist/axios.min.js"></script>
 <script type="text/javascript">
@@ -48,6 +48,7 @@ function show_send_msg(element)
 {
 	document.getElementById("uid").value = element.dataset.uid;
 	document.getElementById("nickname").value = element.dataset.nickname;
+	document.getElementById("subject").value = "";
 	document.getElementById("content").value = "";
 	document.getElementById("tr_send_msg").style.visibility = "visible";
 
@@ -58,6 +59,7 @@ function hide_send_msg()
 {
 	document.getElementById("uid").value = 0;
 	document.getElementById("nickname").value = "";
+	document.getElementById("subject").value = "";
 	document.getElementById("content").value = "";
 	document.getElementById("tr_send_msg").style.visibility = "collapse";
 
@@ -75,6 +77,7 @@ function send_msg()
 {
 	instance.post('msg_service_send.php', {
 		uid: document.getElementById("uid").value,
+		subject: document.getElementById("subject").value,
 		content: document.getElementById("content").value,
     }, {
 		headers: {
@@ -173,6 +176,7 @@ const instance = axios.create({
 					<p>
 						<span id="err_msg_send" name="err_msg" style="color: red"></span>
 						发送给：<input id="nickname" name="nickname" value="<?= htmlspecialchars($result_set["data"]["nickname"], ENT_QUOTES | ENT_HTML401, 'UTF-8'); ?>" readonly><br />
+						主题：<input id="subject" name="subject" size="60" maxlength="80"><br />
 						内容：<br />
 						<textarea id="content" name="content" rows="10" cols="90"></textarea><br />
 						不能超过10行，每行256字符以内
@@ -195,7 +199,7 @@ const instance = axios.create({
 <?php
 		if ($result_set["data"]["unread_msg_count"] > 0)
 		{
-?>您有<span style="color:red;"><?= $result_set["data"]["unread_msg_count"]; ?></span>条未读消息<?php
+?>您有<span style="color:red;"><?= $result_set["data"]["unread_msg_count"]; ?></span>条未读信件<?php
 		}
 	}
 	else
@@ -208,7 +212,7 @@ const instance = axios.create({
 					&nbsp;&nbsp;&nbsp;<span id="err_msg_delete" name="err_msg" style="color: red"></span>
 				</td>
 				<td align="right">
-					共<?= ($result_set["data"]["sent"] ? "发送" : "有"); ?><span style="color:red;"><?= $result_set["data"]["msg_count"]; ?></span>条消息
+					共<?= ($result_set["data"]["sent"] ? "发送" : "有"); ?><span style="color:red;"><?= $result_set["data"]["msg_count"]; ?></span>条信件
 				</td>
 			</tr>
 <?php
@@ -230,12 +234,18 @@ foreach ($result_set["data"]["messages"] as $message)
 					<img src="images/new.gif">
 <?php
 	}
-	if ($message["uid"] != $BBS_sys_uid)
+	if ((string) $message["subject"] !== "")
+	{
+?>
+					&nbsp;&nbsp;主题：<b><?= htmlspecialchars((string) $message["subject"], ENT_QUOTES | ENT_HTML401, 'UTF-8'); ?></b>
+<?php
+	}
+	if ($_SESSION["BBS_priv"]->checkpriv(0, S_MSG) && $message["uid"] != $BBS_sys_uid)
 	{
 ?>
 					&nbsp;
 					<a class="s2" href="" data-uid="<?= $message["uid"]; ?>" data-nickname="<?= htmlspecialchars($message["nickname"], ENT_QUOTES | ENT_HTML401, 'UTF-8'); ?>" onclick="return show_send_msg(this);">
-						<?= ($result_set["data"]["sent"] ? "发送消息" : "回复消息"); ?>
+						<?= ($result_set["data"]["sent"] ? "发送信件" : "回复信件"); ?>
 					</a>
 <?php
 	}

@@ -131,8 +131,8 @@
 
 	try
 	{
-		bbs_q_exec($db_conn, "INSERT INTO bbs_msg(fromUID, toUID, content, send_dt, send_ip)
-				VALUES(?, ?, ?, NOW(), ?)",
+		bbs_q_exec($db_conn, "INSERT INTO bbs_msg(fromUID, toUID, subject, content, type, send_dt, send_ip)
+				VALUES(?, ?, '', ?, 'sysop', NOW(), ?)",
 			array(intval($BBS_sys_uid), intval($uid), $msg_content, client_addr()));
 	}
 	catch (BbsDbError $e)

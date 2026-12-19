@@ -112,7 +112,7 @@
 				$p_name = "登陆权限";
 				break;
 			case -2:
-				$p_name = "消息权限";
+				$p_name = "信件权限";
 				break;
 			default:
 				$p_name = "发帖权限";
@@ -239,8 +239,8 @@
 		// Send message
 		try
 		{
-			bbs_q_exec($db_conn, "INSERT INTO bbs_msg(fromUID, toUID, content, send_dt, send_ip)
-					VALUES(?, ?, ?, NOW(), '127.0.0.1')",
+			bbs_q_exec($db_conn, "INSERT INTO bbs_msg(fromUID, toUID, subject, content, type, send_dt, send_ip)
+					VALUES(?, ?, '', ?, 'sysop', NOW(), '127.0.0.1')",
 				array(intval($BBS_sys_uid), intval($row["UID"]), $msg_content));
 		}
 		catch (BbsDbError $e)
