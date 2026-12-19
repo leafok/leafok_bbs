@@ -38,7 +38,7 @@
 		// would have shown it is already half written. It is a LogicException rather than a BbsDbError
 		// because the 73 catch (BbsDbError) blocks in the entry scripts would otherwise turn a
 		// programming error into the "database operation failed" envelope a reader could retry.
-		function bbs_db_view_only(bool $view = null) : bool
+		function bbs_db_view_only(?bool $view = null) : bool
 		{
 			static $in_view = false;
 
