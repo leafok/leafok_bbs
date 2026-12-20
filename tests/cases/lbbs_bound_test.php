@@ -544,10 +544,10 @@
 				bbs_q_exec($db, "DELETE FROM user_list WHERE UID = ?", array($gone));
 				bbs_q_exec($db, "DELETE FROM user_pubinfo WHERE UID = ?", array($gone));
 
-				bbs_q_exec($db, "INSERT INTO bbs_msg(fromUID, toUID, content, send_dt, send_ip, new, deleted, s_deleted) VALUES
-						(?, ?, 'zzbind-inbox', NOW(), '10.20.30.7', 1, 0, 0),
-						(?, ?, 'zzbind-sent', NOW(), '10.20.30.8', 0, 0, 0),
-						(?, ?, 'zzbind-self', NOW(), '10.20.30.6', 0, 0, 0)",
+				bbs_q_exec($db, "INSERT INTO bbs_msg(fromUID, toUID, subject, content, type, send_dt, send_ip, new, deleted, s_deleted) VALUES
+						(?, ?, '', 'zzbind-inbox', 'private', NOW(), '10.20.30.7', 1, 0, 0),
+						(?, ?, '', 'zzbind-sent', 'private', NOW(), '10.20.30.8', 0, 0, 0),
+						(?, ?, '', 'zzbind-self', 'private', NOW(), '10.20.30.6', 0, 0, 0)",
 						array($gone, $seed["uid"], $seed["uid"], $gone, $seed["uid"], $seed["uid"]));
 
 				$read = function (string $sql) use ($db, $seed) : array

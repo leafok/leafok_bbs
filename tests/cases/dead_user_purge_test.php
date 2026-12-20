@@ -216,11 +216,11 @@
 		// one message each way, one between the two accounts that stay, and one the purged
 		// account sent to itself: that last one is the only letter with no reader left once the
 		// account is gone, which is the case the unreachable sweep exists for
-		bbs_q_exec($db, "INSERT INTO bbs_msg(fromUID, toUID, content, send_dt, send_ip, new, deleted, s_deleted) VALUES
-				(?, ?, 'zzpurge-out', '2026-11-01 08:00:00', '10.20.30.1', 0, 0, 0),
-				(?, ?, 'zzpurge-in', '2026-11-01 08:00:00', '10.20.30.2', 0, 0, 0),
-				(?, ?, 'zzpurge-keep', '2026-11-01 08:00:00', '10.20.30.3', 0, 0, 0),
-				(?, ?, 'zzpurge-self', '2026-11-01 08:00:00', '10.20.30.4', 0, 0, 0)",
+		bbs_q_exec($db, "INSERT INTO bbs_msg(fromUID, toUID, subject, content, type, send_dt, send_ip, new, deleted, s_deleted) VALUES
+				(?, ?, '', 'zzpurge-out', 'private', '2026-11-01 08:00:00', '10.20.30.1', 0, 0, 0),
+				(?, ?, '', 'zzpurge-in', 'private', '2026-11-01 08:00:00', '10.20.30.2', 0, 0, 0),
+				(?, ?, '', 'zzpurge-keep', 'private', '2026-11-01 08:00:00', '10.20.30.3', 0, 0, 0),
+				(?, ?, '', 'zzpurge-self', 'private', '2026-11-01 08:00:00', '10.20.30.4', 0, 0, 0)",
 			array($ids["dying"], $ids["other"], $ids["other"], $ids["dying"],
 				$ids["clean"], $ids["clean"], $ids["dying"], $ids["dying"]));
 
@@ -517,8 +517,8 @@
 					list($from, $to, $new, $deleted, $s_deleted, $aged_row) = $row;
 					$days = $aged_row ? $aged : 1;
 
-					bbs_q_exec($db, "INSERT INTO bbs_msg(fromUID, toUID, content, send_dt, send_ip, new, deleted, s_deleted)
-							VALUES(?, ?, ?, SUBDATE(NOW(), INTERVAL $days DAY), '10.20.30.9', ?, ?, ?)",
+					bbs_q_exec($db, "INSERT INTO bbs_msg(fromUID, toUID, subject, content, type, send_dt, send_ip, new, deleted, s_deleted)
+							VALUES(?, ?, '', ?, 'private', SUBDATE(NOW(), INTERVAL $days DAY), '10.20.30.9', ?, ?, ?)",
 							array($from, $to, $tag, $new, $deleted, $s_deleted));
 					assert_same(1, (int) bbs_q_value($db, "SELECT COUNT(*) FROM bbs_msg WHERE content = ?", array($tag)),
 						"$tag is seeded, so the sweep below measures it");
