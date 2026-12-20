@@ -19,6 +19,7 @@ function article_op_log(int $aid, int $uid, string $op_type, string $ip_addr, ?m
 		F		Set article on top
 		V		Unset article on top
 		Z		Set article as trnasship
+		C		Change attachment count
 	*/
 
 	$sql = "INSERT INTO bbs_article_op(AID, UID, type, op_dt, op_ip)

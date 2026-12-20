@@ -7,6 +7,7 @@
 	require_once __DIR__ . "/../lib/db_query.inc.php";
 	require_once __DIR__ . "/../lib/common.inc.php";
 	require_once __DIR__ . "/../lib/db_open.inc.php";
+	require_once __DIR__ . "/../bbs/article_op.inc.php";
 
 	if (PHP_SAPI != "cli")
 	{
@@ -198,6 +199,23 @@
 		echo ("Purged " . mysqli_affected_rows($db_conn) . " articles<br />\n");
 	}
 
+	// The upload_file cleanup and the article attachment counts/logs it drives must move
+	// together, and files are removed only after the commit so a rollback never leaves a
+	// row pointing at a file that is already gone
+	$rs = mysqli_query($db_conn, "SET autocommit=0");
+	if ($rs == false)
+	{
+		echo (bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn)));
+		exit();
+	}
+
+	$rs = mysqli_query($db_conn, "BEGIN");
+	if ($rs == false)
+	{
+		echo (bbs_db_error_logged("Begin transaction error: ", mysqli_error($db_conn)));
+		exit();
+	}
+
 	//Delete expired upload file
 	$sql = "SELECT upload_file.AID FROM upload_file
 			INNER JOIN bbs ON upload_file.ref_AID = bbs.AID
@@ -206,6 +224,7 @@
 	if ($rs == false)
 	{
 		echo (bbs_db_error_logged("Query upload_file error: ", mysqli_error($db_conn)));
+		mysqli_rollback($db_conn);
 		exit();
 	}
 
@@ -218,13 +237,79 @@
 	}
 	mysqli_free_result($rs);
 
-	$sql = "UPDATE upload_file SET deleted = 1 WHERE AID NOT IN (" .
+	// Lock the live rows this pass removes (and their article rows) so a concurrent
+	// approval cannot slip between this snapshot and the update below
+	$sql = "SELECT upload_file.AID, upload_file.ref_AID, upload_file.`check` AS checked, upload_file.deny
+			FROM upload_file
+			INNER JOIN bbs ON upload_file.ref_AID = bbs.AID
+			WHERE upload_file.deleted = 0 AND upload_file.AID NOT IN (" .
+			implode(",", $upload_reserve_list) .
+			") FOR UPDATE";
+	$rs = mysqli_query($db_conn, $sql);
+	if ($rs == false)
+	{
+		echo (bbs_db_error_logged("Query deleted attachment error: ", mysqli_error($db_conn)));
+		mysqli_rollback($db_conn);
+		exit();
+	}
+
+	$attachment_ref_aid_list = array();
+	while ($row = mysqli_fetch_array($rs))
+	{
+		if (intval($row["checked"]) == 1 && intval($row["deny"]) == 0)
+		{
+			array_push($attachment_ref_aid_list, intval($row["ref_AID"]));
+		}
+	}
+	mysqli_free_result($rs);
+
+	$sql = "UPDATE upload_file SET deleted = 1 WHERE deleted = 0 AND AID NOT IN (" .
 			implode(",", $upload_reserve_list) .
 			")";
 	$rs = mysqli_query($db_conn, $sql);
 	if ($rs == false)
 	{
 		echo (bbs_db_error_logged("Update upload_file error: ", mysqli_error($db_conn)));
+		mysqli_rollback($db_conn);
+		exit();
+	}
+
+	foreach ($attachment_ref_aid_list as $ref_aid)
+	{
+		$sql = "UPDATE bbs SET attachment_count = attachment_count - 1
+				WHERE AID = $ref_aid AND attachment_count > 0";
+		$rs = mysqli_query($db_conn, $sql);
+		if ($rs == false)
+		{
+			echo (bbs_db_error_logged("Update attachment count error: ", mysqli_error($db_conn)));
+			mysqli_rollback($db_conn);
+			exit();
+		}
+
+		if (mysqli_affected_rows($db_conn) == 1)
+		{
+			$rs = article_op_log($ref_aid, $BBS_sys_uid, "C", "127.0.0.1", $db_conn);
+			if ($rs == false)
+			{
+				echo (bbs_db_error_logged("Add log error: ", mysqli_error($db_conn)));
+				mysqli_rollback($db_conn);
+				exit();
+			}
+		}
+	}
+
+	$rs = mysqli_query($db_conn, "COMMIT");
+	if ($rs == false)
+	{
+		echo (bbs_db_error_logged("Commit transaction error: ", mysqli_error($db_conn)));
+		mysqli_rollback($db_conn);
+		exit();
+	}
+
+	$rs = mysqli_query($db_conn, "SET autocommit=1");
+	if ($rs == false)
+	{
+		echo (bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn)));
 		exit();
 	}
 

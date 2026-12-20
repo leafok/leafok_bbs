@@ -2,6 +2,7 @@
 	require_once __DIR__ . "/../lib/db_query.inc.php";
 	require_once __DIR__ . "/../lib/db_open.inc.php";
 	require_once __DIR__ . "/../lib/origin.inc.php";
+	require_once __DIR__ . "/../bbs/article_op.inc.php";
 	require_once __DIR__ . "/../bbs/session_init.inc.php";
 
 	force_login();
@@ -30,9 +31,30 @@
 		exit(json_encode($result_set));
 	}
 
+	// Begin transaction
+	$rs = mysqli_query($db_conn, "SET autocommit=0");
+	if ($rs == false)
+	{
+		$result_set["return"]["code"] = -2;
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
+
+		mysqli_close($db_conn);
+		exit(json_encode($result_set));
+	}
+
+	$rs = mysqli_query($db_conn, "BEGIN");
+	if ($rs == false)
+	{
+		$result_set["return"]["code"] = -2;
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
+
+		mysqli_close($db_conn);
+		exit(json_encode($result_set));
+	}
+
 	if ($enable)
 	{
-		$sql = "UPDATE upload_file SET `check` = 1 WHERE AID = $aid AND `check` = 0";
+		$sql = "UPDATE upload_file SET `check` = 1 WHERE AID = $aid AND `check` = 0 AND deleted = 0";
 	}
 	else
 	{
@@ -49,6 +71,68 @@
 		exit(json_encode($result_set));
 	}
 
+	$updated = mysqli_affected_rows($db_conn);
+
+	if ($enable && $updated > 0)
+	{
+		$sql = "SELECT ref_AID FROM upload_file WHERE AID = $aid";
+		$rs = mysqli_query($db_conn, $sql);
+		if ($rs == false)
+		{
+			$result_set["return"]["code"] = -2;
+			$result_set["return"]["message"] = bbs_db_error_logged("Query upload_file error: ", mysqli_error($db_conn));
+
+			mysqli_close($db_conn);
+			exit(json_encode($result_set));
+		}
+
+		$ref_aid = 0;
+		if ($row = mysqli_fetch_array($rs))
+		{
+			$ref_aid = intval($row["ref_AID"]);
+		}
+		mysqli_free_result($rs);
+
+		if ($ref_aid > 0)
+		{
+			$sql = "UPDATE bbs SET attachment_count = attachment_count + 1 WHERE AID = $ref_aid";
+			$rs = mysqli_query($db_conn, $sql);
+			if ($rs == false)
+			{
+				$result_set["return"]["code"] = -2;
+				$result_set["return"]["message"] = bbs_db_error_logged("Update attachment count error: ", mysqli_error($db_conn));
+
+				mysqli_close($db_conn);
+				exit(json_encode($result_set));
+			}
+
+			if (mysqli_affected_rows($db_conn) == 1)
+			{
+				$rs = article_op_log($ref_aid, $_SESSION["BBS_uid"], "C", client_addr(), $db_conn);
+				if ($rs == false)
+				{
+					$result_set["return"]["code"] = -2;
+					$result_set["return"]["message"] = bbs_db_error_logged("Add log error: ", mysqli_error($db_conn));
+
+					mysqli_close($db_conn);
+					exit(json_encode($result_set));
+				}
+			}
+		}
+	}
+
+	// Commit transaction
+	$rs = mysqli_query($db_conn, "COMMIT");
+	if ($rs == false)
+	{
+		$result_set["return"]["code"] = -2;
+		$result_set["return"]["message"] = bbs_db_error_logged("Mysqli error: ", mysqli_error($db_conn));
+
+		mysqli_close($db_conn);
+		exit(json_encode($result_set));
+	}
+
 	mysqli_close($db_conn);
 
 	header("Location: upload_list.php");
+	exit();
