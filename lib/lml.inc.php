@@ -583,4 +583,3 @@ function LML(string | null $str_in, int $width = 80, bool $quote_mode = false, b
 
 	return implode("", $str_out);
 }
-
