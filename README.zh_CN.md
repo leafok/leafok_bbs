@@ -155,7 +155,7 @@ docker compose up -d
 - 上传的文件和缓存存储在挂载的主机目录中
 
 ## 版权信息
-版权所有 (C) 2001-2026 Leaflet <leaflet@leafok.com>
+版权所有 (C) 2001-2026 Ling YE <leaflet@leafok.com>
 
 ## 授权许可
 本程序是自由软件；您可以按照自由软件基金会发布的[GNU通用发布许可](LICENSE)的第三版或后续版本的条款，分发和/或修改本程序。

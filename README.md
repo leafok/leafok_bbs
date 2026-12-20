@@ -157,7 +157,7 @@ docker compose up -d
 - Uploaded files and cache are stored in mounted host directories
 
 ## Copyright Information
-Copyright (C) 2001-2026 Leaflet <leaflet@leafok.com>
+Copyright (C) 2001-2026 Ling YE <leaflet@leafok.com>
 
 ## License
 This program is free software; you can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE) as published by the Free Software Foundation; either version 3 of the License, or (at your option) any later version.
