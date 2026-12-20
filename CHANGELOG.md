@@ -9,6 +9,8 @@ Chinese version: [CHANGELOG.zh_CN.md](CHANGELOG.zh_CN.md)
 - Added web-based terminal client for LBBS
 - Restored database schema for Innbbsd
 - Restored server-side support for BBSviewer, including downloadable packages of generated excerpt pages
+- Renamed site messages to letters, adding an optional subject and a letter type
+- Added valid attachment count to articles
 
 ## November 2026
 
