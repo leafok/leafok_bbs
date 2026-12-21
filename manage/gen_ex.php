@@ -53,6 +53,7 @@
 			目录...<a href="#" onclick="return bbs_post('gen_ex_context.php', {});">生成</a><br>
 			下载包...<a href="#" onclick="return bbs_post('gen_ex_pack_all.php', {}, '重新打包全部精华区下载包？');">打包</a><br>
 		</p>
-		<p><a href="#" onclick="return bbs_post('delete_ex.php', {}, '真的要删除全部精华吗？');">删除精华</a></p>
+		<p><a href="#" onclick="return bbs_post('delete_ex.php', {}, '真的要删除全部精华吗？');">删除精华</a><br>
+		<a href="#" onclick="return bbs_post('reset_ex_menu.php', {});">重置精华区目录</a></p>
 	</body>
 </html>

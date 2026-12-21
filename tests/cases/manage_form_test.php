@@ -17,6 +17,7 @@
 		"gen_ex_pack_section.php",
 		"gen_ex_pack_all.php",
 		"delete_ex.php",
+		"reset_ex_menu.php",
 	);
 
 	return array(
