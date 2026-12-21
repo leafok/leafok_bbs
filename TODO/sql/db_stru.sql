@@ -123,7 +123,6 @@ CREATE TABLE `ex_file` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE `friend_list` (
-  `ID` mediumint NOT NULL,
   `UID` mediumint NOT NULL DEFAULT '0',
   `fUID` mediumint NOT NULL DEFAULT '0'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -385,9 +384,8 @@ ALTER TABLE `ex_file`
   ADD KEY `FID` (`FID`);
 
 ALTER TABLE `friend_list`
-  ADD PRIMARY KEY (`ID`),
-  ADD KEY `fUID` (`fUID`),
-  ADD KEY `UID` (`UID`);
+  ADD PRIMARY KEY (`UID`, `fUID`),
+  ADD KEY `fUID` (`fUID`);
 
 ALTER TABLE `section_class`
   ADD PRIMARY KEY (`CID`),
@@ -515,9 +513,6 @@ ALTER TABLE `email`
 
 ALTER TABLE `ex_dir`
   MODIFY `FID` mediumint NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `friend_list`
-  MODIFY `ID` mediumint NOT NULL AUTO_INCREMENT;
 
 ALTER TABLE `section_class`
   MODIFY `CID` smallint NOT NULL AUTO_INCREMENT;

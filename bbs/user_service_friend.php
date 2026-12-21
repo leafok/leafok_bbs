@@ -82,7 +82,7 @@
 	}
 	mysqli_free_result($rs);
 
-	$sql = "SELECT ID FROM friend_list WHERE UID = " .
+	$sql = "SELECT UID FROM friend_list WHERE UID = " .
 			$_SESSION["BBS_uid"] . " AND fUID = $uid FOR UPDATE";
 
 	$rs = mysqli_query($db_conn, $sql);
@@ -99,7 +99,8 @@
 	{
 		if ($set == 0)
 		{
-			$sql = "DELETE FROM friend_list WHERE ID = " . $row["ID"];
+			$sql = "DELETE FROM friend_list WHERE UID = " .
+					$_SESSION["BBS_uid"] . " AND fUID = $uid";
 
 			$ret = mysqli_query($db_conn, $sql);
 			if ($ret == false)
