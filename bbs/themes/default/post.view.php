@@ -178,7 +178,7 @@ window.addEventListener("load", () => {
 	<tr>
 		<td width="20%" align="right">标题<span id="err_msg_title" name="err_msg" style="color: red;"></span></td>
 		<td width="80%">
-			<input type="text" name="textarea" id="textarea_title" size="90" <?= ($result_set["data"]["id"] != 0 ? "readonly" : ""); ?> value="<?= ($result_set["data"]["reply_id"] > 0 ? split_line(htmlspecialchars($result_set["data"]["title"], ENT_QUOTES | ENT_HTML401, 'UTF-8'), "Re: ", 80, 1) : htmlspecialchars($result_set["data"]["title"], ENT_QUOTES | ENT_HTML401, 'UTF-8')); ?>">
+			<input type="text" name="textarea" id="textarea_title" size="90" <?= ($result_set["data"]["id"] != 0 ? "readonly" : ""); ?> value="<?= ($result_set["data"]["reply_id"] > 0 ? split_line(htmlspecialchars($result_set["data"]["title"], ENT_QUOTES | ENT_HTML401, 'UTF-8'), "Re: ", $BBS_subject_width_limit, 1) : htmlspecialchars($result_set["data"]["title"], ENT_QUOTES | ENT_HTML401, 'UTF-8')); ?>">
 <?php
 	if ($result_set["data"]["id"] == 0 && $result_set["data"]["reply_id"] == 0)
 	{
@@ -204,7 +204,7 @@ else if ($quote)
 
 【 在 <?= htmlspecialchars($result_set["data"]["r_username"], ENT_HTML401, 'UTF-8'); ?> (<?= htmlspecialchars($result_set["data"]["r_nickname"], ENT_HTML401, 'UTF-8'); ?>) 的大作中提到: 】
 <?php
-	echo split_line(LML($result_set["data"]["content"], 1024 - 2, true), ": ", 1024, 20);
+	echo split_line(LML($result_set["data"]["content"], $BBS_content_width_limit - 2, true), ": ", $BBS_content_width_limit, $BBS_quote_line_limit);
 }
 ?></textarea>
 		</td>

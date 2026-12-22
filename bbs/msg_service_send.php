@@ -25,22 +25,57 @@
 		bbs_fail($result_set, -1, "没有权限");
 	}
 
-	$subject = split_line($subject, "", 80, 1);
+	$err_msg = "";
+	$r_subject = split_line($subject, "", $BBS_subject_width_limit, 1);
+	if ($subject != $r_subject)
+	{
+		$err_msg = "主题超长已截断";
+		array_push($result_set["return"]["errorFields"], array(
+			"id" => "subject",
+			"errMsg" => "超长已截断",
+			"updateValue" => $r_subject,
+		));
+	}
 
 	$bw_count = 0;
 	$r_subject = check_badwords($subject, "****", $bw_count);
 	if ($bw_count > 0)
 	{
-		bbs_fail($result_set, -1, "主题不符合要求");
+		$err_msg = "主题不符合要求";
+		array_push($result_set["return"]["errorFields"], array(
+			"id" => "subject",
+			"errMsg" => "已过滤",
+			"updateValue" => $r_subject,
+		));
 	}
 
-	$content = split_line($content, "", 256, 10);
+	$content = str_replace("\r\n", "\n", $content);
+	$r_content = split_line($content, "", $BBS_content_width_limit, $BBS_content_line_limit);
+	if ($content != $r_content)
+	{
+		$err_msg = "内容超长已截断";
+		array_push($result_set["return"]["errorFields"], array(
+			"id" => "content",
+			"errMsg" => "超长已截断",
+			"updateValue" => $r_content,
+		));
+	}
 
 	$bw_count = 0;
 	$r_content = check_badwords($content, "****", $bw_count);
 	if ($bw_count > 0)
 	{
-		bbs_fail($result_set, -1, "内容不符合要求");
+		$err_msg = "内容不符合要求";
+		array_push($result_set["return"]["errorFields"], array(
+			"id" => "content",
+			"errMsg" => "已过滤",
+			"updateValue" => $r_content,
+		));
+	}
+
+	if ($err_msg != "")
+	{
+		bbs_fail($result_set, -1, $err_msg);
 	}
 
 	try

@@ -12,6 +12,13 @@
 	// Override by user config
 	include __DIR__ . "/../conf/site.conf.php";
 
+	$BBS_subject_width_limit	=	80;
+	$BBS_content_width_limit	=	1024;
+	$BBS_content_line_limit		=	65536;
+	$BBS_quote_line_limit		=	20;
+	$BBS_sign_width_limit		=	80;
+	$BBS_sign_line_limit		=	10;
+
 	$BBS_max_user_per_email		=	3;
 
 	$BBS_session_lifetime		=	60 * 60 * 24 * 7;

@@ -46,7 +46,7 @@
 		));
 	}
 
-	$r_title = split_line($title, "", 80, 1);
+	$r_title = split_line($title, "", $BBS_subject_width_limit, 1);
 	if ($title != $r_title)
 	{
 		$result_set["return"]["code"] = -1;
@@ -66,6 +66,18 @@
 			"id" => "title",
 			"errMsg" => "已过滤",
 			"updateValue" => $r_title,
+		));
+	}
+
+	$content = str_replace("\r\n", "\n", $content);
+	$r_content = split_line($content, "", $BBS_content_width_limit, $BBS_content_line_limit);
+	if ($content != $r_content)
+	{
+		$result_set["return"]["code"] = -1;
+		array_push($result_set["return"]["errorFields"], array(
+			"id" => "content",
+			"errMsg" => "超长已截断",
+			"updateValue" => $r_content,
 		));
 	}
 
@@ -121,7 +133,7 @@
 
 		if($row = mysqli_fetch_array($rs))
 		{
-			$content .= ("\n\n--\n" . split_line($row["sign"], "", 80, 10) . "\n");
+			$content .= ("\n\n--\n" . split_line($row["sign"], "", $BBS_sign_width_limit, $BBS_sign_line_limit) . "\n");
 		}
 		mysqli_free_result($rs);
 	}
