@@ -48,8 +48,8 @@ function show_send_msg(element)
 {
 	document.getElementById("uid").value = element.dataset.uid;
 	document.getElementById("nickname").value = element.dataset.nickname;
-	document.getElementById("subject").value = "";
-	document.getElementById("content").value = "";
+	document.getElementById("subject").value = element.dataset.subject || "";
+	document.getElementById("content").value = element.dataset.quote || "";
 	document.getElementById("tr_send_msg").style.visibility = "visible";
 
 	return false;
@@ -261,9 +261,19 @@ foreach ($result_set["data"]["messages"] as $message)
 	}
 	if ($_SESSION["BBS_priv"]->checkpriv(0, S_MSG) && $message["uid"] != $BBS_sys_uid)
 	{
+		$reply_subject = "";
+		$quote_content = "";
+		if (!$result_set["data"]["sent"])
+		{
+			$reply_subject = split_line((string) $message["subject"], "Re: ", $BBS_subject_width_limit, 1);
+			$quote_content = "\n\n【 在 " . $message["sender_username"] . " (" . $message["sender_nickname"] .
+				") 的大作中提到: 】\n" .
+				split_line(LML((string) $message["content"], $BBS_content_width_limit - 2, true, false),
+					": ", $BBS_content_width_limit, $BBS_quote_line_limit);
+		}
 ?>
 					&nbsp;
-					<a class="s2" href="" data-uid="<?= $message["uid"]; ?>" data-nickname="<?= htmlspecialchars($message["nickname"], ENT_QUOTES | ENT_HTML401, 'UTF-8'); ?>" onclick="return show_send_msg(this);">
+					<a class="s2" href="" data-uid="<?= $message["uid"]; ?>" data-nickname="<?= htmlspecialchars($message["nickname"], ENT_QUOTES | ENT_HTML401, 'UTF-8'); ?>" data-subject="<?= htmlspecialchars($reply_subject, ENT_QUOTES | ENT_HTML401, 'UTF-8'); ?>" data-quote="<?= htmlspecialchars($quote_content, ENT_QUOTES | ENT_HTML401, 'UTF-8'); ?>" onclick="return show_send_msg(this);">
 						<?= ($result_set["data"]["sent"] ? "发送信件" : "回复信件"); ?>
 					</a>
 <?php

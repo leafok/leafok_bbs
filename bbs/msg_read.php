@@ -2,6 +2,7 @@
 	require_once __DIR__ . "/../lib/db_query.inc.php";
 	require_once __DIR__ . "/../lib/db_open.inc.php";
 	require_once __DIR__ . "/../lib/lml.inc.php";
+	require_once __DIR__ . "/../lib/str_process.inc.php";
 	require_once __DIR__ . "/../lib/origin.inc.php";
 	require_once __DIR__ . "/session_init.inc.php";
 	require_once __DIR__ . "/theme.inc.php";
@@ -131,7 +132,10 @@
 
 	// A letter outlives whichever side of it is purged, so the counterpart on the far side of
 	// this join may have no row to name it by
-	$sql = "SELECT bbs_msg.*, IFNULL(nickname, '（已升天用户）') AS nickname FROM bbs_msg LEFT JOIN user_pubinfo ON " .
+	$sql = "SELECT bbs_msg.*,
+			(SELECT username FROM user_list WHERE user_list.UID = bbs_msg.fromUID) AS sender_username,
+			(SELECT IFNULL(nickname, '（已升天用户）') AS nickname FROM user_pubinfo WHERE user_pubinfo.UID = bbs_msg.fromUID) AS sender_nickname,
+			IFNULL(nickname, '（已升天用户）') AS nickname FROM bbs_msg LEFT JOIN user_pubinfo ON " .
 			($sent ? "toUID" : "fromUID") . " = user_pubinfo.UID WHERE " .
 			($sent ? "fromUID" : "toUID") . " = " . $_SESSION["BBS_uid"] .
 			" AND " . ($sent ? "s_deleted" : "deleted") .
@@ -159,6 +163,8 @@
 			"send_dt" => (new DateTimeImmutable($row["send_dt"]))->setTimezone($_SESSION["BBS_user_tz"]),
 			"new" => $row["new"],
 			"nickname" => $row["nickname"],
+			"sender_username" => (string) ($row["sender_username"] ?? ""),
+			"sender_nickname" => ($row["sender_nickname"] ?? $row["nickname"]),
 		));
 
 		if (!$sent && $row["new"])
