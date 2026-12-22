@@ -73,6 +73,17 @@ function refresh_err_msg(errorFieldMap)
 	});
 }
 
+function refresh_fields(updateFieldMap)
+{
+	updateFieldMap.forEach((value, id) => {
+		var element = document.getElementById(id);
+		if (element)
+		{
+			element.value = value;
+		}
+	});
+}
+
 function send_msg()
 {
 	instance.post('msg_service_send.php', {
@@ -87,6 +98,7 @@ function send_msg()
     .then(function (response) {
         var ret = response.data;
 		var errorFieldMap = new Map();
+		var updateFieldMap = new Map();
         switch (ret.return.code)
         {
 			case 0: // OK
@@ -95,6 +107,13 @@ function send_msg()
 				hide_send_msg();
 				break;
 			case -1: // Input validation failed
+				ret.return.errorFields.forEach(field => {
+					if (field.updateValue !== undefined)
+					{
+						updateFieldMap.set(field.id, field.updateValue);
+					}
+				});
+				refresh_fields(updateFieldMap);
 				errorFieldMap.set("err_msg_send", ret.return.message + "<br />");
 				refresh_err_msg(errorFieldMap);
 				break;
@@ -176,10 +195,10 @@ const instance = axios.create({
 					<p>
 						<span id="err_msg_send" name="err_msg" style="color: red"></span>
 						发送给：<input id="nickname" name="nickname" value="<?= htmlspecialchars($result_set["data"]["nickname"], ENT_QUOTES | ENT_HTML401, 'UTF-8'); ?>" readonly><br />
-						主题：<input id="subject" name="subject" size="60" maxlength="80"><br />
+						主题：<input id="subject" name="subject" size="60"><br />
 						内容：<br />
 						<textarea id="content" name="content" rows="10" cols="90"></textarea><br />
-						不能超过10行，每行256字符以内
+						每行不超过<?= $BBS_content_width_limit; ?>字符（汉字按2个计），不能超过<?= $BBS_content_line_limit; ?>行
 					</p>
 					<p align="center">
 						<a class="s2" href="#" onclick="return send_msg();">发送</a>&nbsp;&nbsp;
