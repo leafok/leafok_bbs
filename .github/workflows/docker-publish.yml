@@ -94,3 +94,29 @@ jobs:
           labels: ${{ steps.meta-php.outputs.labels }}
           cache-from: type=gha # Pull cache from GitHub Actions cache
           cache-to: type=gha,mode=max # Push cache to GitHub Actions cache
+
+  publish_release:
+    name: Publish release source archive
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v6
+
+      - name: Package the source tree
+        run: |
+          set -eu
+          version="${GITHUB_REF_NAME#v}"
+          name="leafok_bbs-${version}"
+          archive="${name}.tar.gz"
+          git archive --format=tar.gz --prefix="${name}/" -o "${archive}" HEAD
+          sha256sum "${archive}" > "${archive}.sha256"
+          ls -l "${archive}" "${archive}.sha256"
+
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          gh release upload "${GITHUB_REF_NAME}" leafok_bbs-*.tar.gz leafok_bbs-*.tar.gz.sha256 --clobber
