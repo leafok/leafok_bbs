@@ -7,11 +7,12 @@
 # To get a newer version, you will need to update the SHA.
 # You can also reference a tag or branch, but the action may change without warning.
 
-name: Publish Docker image
+name: Publish Release
 
 on:
-  release:
-    types: [published]
+  push:
+    tags:
+      - "v*"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -97,6 +98,7 @@ jobs:
 
   publish_release:
     name: Publish release source archive
+    needs: push_to_registry
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -119,4 +121,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eu
+          if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --generate-notes
+          fi
           gh release upload "${GITHUB_REF_NAME}" leafok_bbs-*.tar.gz leafok_bbs-*.tar.gz.sha256 --clobber
