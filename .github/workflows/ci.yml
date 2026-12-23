@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Run PHP test suite
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_ROOT_HOST: "%"
+          MYSQL_DATABASE: leafok
+          MYSQL_USER: leafok
+          MYSQL_PASSWORD: "123456"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mysqli, gd, mbstring, xsl, zip, xml
+          tools: composer
+          coverage: none
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "26"
+          cache: npm
+
+      - name: Install PHP dependencies
+        run: composer install --prefer-dist --no-scripts --no-progress
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Prepare configuration
+        run: |
+          mkdir -p conf
+          cp TODO/conf/db_conn.conf.php conf/
+          cp TODO/conf/site.conf.php conf/
+          cp TODO/conf/smtp.conf.php conf/
+          cp TODO/conf/badwords.conf conf/
+          cp TODO/conf/deny_reg.conf conf/
+          cp TODO/conf/solr.conf.php conf/
+
+      - name: Initialize databases
+        env:
+          MYSQL_PWD: "123456"
+        run: |
+          set -eu
+          MYSQL_PWD=root mysql -h 127.0.0.1 -u root -e \
+            "CREATE DATABASE lbbs CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON lbbs.* TO 'leafok'@'%'; FLUSH PRIVILEGES;"
+          mysql -h 127.0.0.1 -u leafok leafok < TODO/sql/db_stru.sql
+          mysql -h 127.0.0.1 -u leafok leafok < TODO/sql/sample_data.sql
+          mysql -h 127.0.0.1 -u leafok leafok < tests/fixtures/ci_seed.sql
+          mysql -h 127.0.0.1 -u leafok lbbs < TODO/sql/db_stru.sql
+
+      - name: Run test cases
+        env:
+          BBS_TEST_URL: http://127.0.0.1:8080/bbs
+        run: |
+          set -eu
+          php -S 127.0.0.1:8080 -t . > /tmp/php-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          ready=no
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/bbs/main.php -o /tmp/main.html &&
+               grep -q "list.php?sid=" /tmp/main.html; then
+              ready=yes
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$ready" != yes ]; then
+            cat /tmp/php-server.log
+            exit 1
+          fi
+
+          php tests/run_tests.php
