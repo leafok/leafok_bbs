@@ -38,7 +38,7 @@ RUN chmod +x /usr/local/bin/lbbs-entrypoint.sh \
 	&& chown -R www-data:www-data /var/lib/php/sessions
 
 # Install the solr extension via PECL
-RUN pecl install solr \
+RUN pecl install solr-2.9.3 \
 	&& docker-php-ext-enable solr
 
 WORKDIR /var/www/html
