@@ -86,10 +86,56 @@
 		exit(json_encode($result_set));
 	}
 
+	$sql = "";
 	if ($set)
 	{
-		$sql = "INSERT IGNORE INTO article_favorite(UID, AID) VALUES(" .
-				$_SESSION["BBS_uid"] . ", $id)";
+		$sql = "SELECT AID FROM article_favorite WHERE UID = " . $_SESSION["BBS_uid"] .
+				" AND AID = $id FOR UPDATE";
+
+		$rs = mysqli_query($db_conn, $sql);
+		if ($rs == false)
+		{
+			$result_set["return"]["code"] = -2;
+			$result_set["return"]["message"] = bbs_db_error_logged("Query favorite error: ", mysqli_error($db_conn));
+
+			mysqli_close($db_conn);
+			exit(json_encode($result_set));
+		}
+
+		$favorited = (mysqli_fetch_array($rs) !== null);
+		mysqli_free_result($rs);
+
+		if (!$favorited)
+		{
+			$sql = "SELECT COUNT(*) AS favorite_count FROM article_favorite
+					WHERE UID = " . $_SESSION["BBS_uid"] . " FOR UPDATE";
+
+			$rs = mysqli_query($db_conn, $sql);
+			if ($rs == false)
+			{
+				$result_set["return"]["code"] = -2;
+				$result_set["return"]["message"] = bbs_db_error_logged("Query favorite count error: ", mysqli_error($db_conn));
+
+				mysqli_close($db_conn);
+				exit(json_encode($result_set));
+			}
+
+			$row_count = mysqli_fetch_array($rs);
+			$favorite_count = ($row_count ? intval($row_count["favorite_count"]) : 0);
+			mysqli_free_result($rs);
+
+			if ($favorite_count >= $BBS_article_favorite_count_limit)
+			{
+				$result_set["return"]["code"] = -1;
+				$result_set["return"]["message"] = "收藏数量已达上限";
+
+				mysqli_close($db_conn);
+				exit(json_encode($result_set));
+			}
+
+			$sql = "INSERT IGNORE INTO article_favorite(UID, AID) VALUES(" .
+					$_SESSION["BBS_uid"] . ", $id)";
+		}
 	}
 	else
 	{
@@ -97,14 +143,17 @@
 				" AND AID = $id";
 	}
 
-	$rs = mysqli_query($db_conn, $sql);
-	if ($rs == false)
+	if ($sql != "")
 	{
-		$result_set["return"]["code"] = -2;
-		$result_set["return"]["message"] = bbs_db_error_logged("Set favorite error: ", mysqli_error($db_conn));
+		$rs = mysqli_query($db_conn, $sql);
+		if ($rs == false)
+		{
+			$result_set["return"]["code"] = -2;
+			$result_set["return"]["message"] = bbs_db_error_logged("Set favorite error: ", mysqli_error($db_conn));
 
-		mysqli_close($db_conn);
-		exit(json_encode($result_set));
+			mysqli_close($db_conn);
+			exit(json_encode($result_set));
+		}
 	}
 
 	// Commit transaction
