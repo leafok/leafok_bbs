@@ -50,8 +50,6 @@ COPY ./gen_ex /var/www/html/gen_ex
 COPY ./lib /var/www/html/lib
 COPY ./manage /var/www/html/manage
 COPY ./term /var/www/html/term
-COPY --from=composer_installer /usr/local/composer/vendor /var/www/html/vendor
-COPY --from=node_installer /usr/local/node/node_modules /var/www/html/node_modules
 
 RUN mkdir -p /var/www/html/bbs/cache \
 	/var/www/html/bbs/upload \
@@ -73,6 +71,12 @@ COPY ./TODO/conf/solr.conf.php /var/www/html/conf/solr.conf.php
 # Kept outside the web document root so an entrypoint can refresh runtime
 # volumes that are mounted over /var/www/html/gen_ex without replacing it.
 COPY --chown=www-data:www-data ./gen_ex /usr/share/lbbs/gen_ex
+
+# Copy the composer binary from the installer stage into your final image
+COPY --from=composer_installer /usr/local/composer/vendor /var/www/html/vendor
+
+# Copy the node modules from the installer stage into your final image
+COPY --from=node_installer /usr/local/node/node_modules /var/www/html/node_modules
 
 # Set ownership to www-data user and group
 RUN chown -R www-data:www-data /var/www/html
