@@ -38,8 +38,13 @@ RUN chmod +x /usr/local/bin/lbbs-entrypoint.sh \
 	&& chown -R www-data:www-data /var/lib/php/sessions
 
 # Install the solr extension via PECL
-RUN pecl install solr-2.9.3 \
+RUN pecl install solr-2.10.1 \
 	&& docker-php-ext-enable solr
+
+# Copy dependency directories before application files so app edits do not
+# invalidate the larger dependency layers.
+COPY --from=composer_installer /usr/local/composer/vendor /var/www/html/vendor
+COPY --from=node_installer /usr/local/node/node_modules /var/www/html/node_modules
 
 WORKDIR /var/www/html
 
@@ -71,12 +76,6 @@ COPY ./TODO/conf/solr.conf.php /var/www/html/conf/solr.conf.php
 # Kept outside the web document root so an entrypoint can refresh runtime
 # volumes that are mounted over /var/www/html/gen_ex without replacing it.
 COPY --chown=www-data:www-data ./gen_ex /usr/share/lbbs/gen_ex
-
-# Copy the composer binary from the installer stage into your final image
-COPY --from=composer_installer /usr/local/composer/vendor /var/www/html/vendor
-
-# Copy the node modules from the installer stage into your final image
-COPY --from=node_installer /usr/local/node/node_modules /var/www/html/node_modules
 
 # Set ownership to www-data user and group
 RUN chown -R www-data:www-data /var/www/html
