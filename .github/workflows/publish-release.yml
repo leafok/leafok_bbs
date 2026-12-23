@@ -116,12 +116,11 @@ jobs:
           sha256sum "${archive}" > "${archive}.sha256"
           ls -l "${archive}" "${archive}.sha256"
 
-      - name: Upload release assets
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -eu
-          if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --generate-notes
-          fi
-          gh release upload "${GITHUB_REF_NAME}" leafok_bbs-*.tar.gz leafok_bbs-*.tar.gz.sha256 --clobber
+      - name: Create Release and Upload Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          files: |
+            leafok_bbs-*.tar.gz
+            leafok_bbs-*.tar.gz.sha256
