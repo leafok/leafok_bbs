@@ -125,6 +125,32 @@
 	{
 		if ($set == 1)
 		{
+			$sql = "SELECT COUNT(*) AS friend_count FROM friend_list
+					WHERE UID = " . $_SESSION["BBS_uid"] . " FOR UPDATE";
+
+			$rs_count = mysqli_query($db_conn, $sql);
+			if ($rs_count == false)
+			{
+				$result_set["return"]["code"] = -2;
+				$result_set["return"]["message"] = bbs_db_error_logged("Query friend count error: ", mysqli_error($db_conn));
+
+				mysqli_close($db_conn);
+				exit(json_encode($result_set));
+			}
+
+			$row_count = mysqli_fetch_array($rs_count);
+			$friend_count = ($row_count ? intval($row_count["friend_count"]) : 0);
+			mysqli_free_result($rs_count);
+
+			if ($friend_count >= $BBS_friend_count_limit)
+			{
+				$result_set["return"]["code"] = -1;
+				$result_set["return"]["message"] = "好友数量已达上限";
+
+				mysqli_close($db_conn);
+				exit(json_encode($result_set));
+			}
+
 			$sql = "INSERT INTO friend_list(UID, fUID) VALUES(".
 					$_SESSION["BBS_uid"].", $uid)";
 

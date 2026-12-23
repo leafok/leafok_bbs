@@ -115,6 +115,7 @@
 	$BBS_emoji_count			=	57;
 	$BBS_upload_count_limit		=	3;
 	$BBS_upload_size_limit		=	10; // MB
+	$BBS_friend_count_limit		=	1000;
 
 	$BBS_img_max_width			=	750;
 	
