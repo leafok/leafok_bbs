@@ -116,7 +116,7 @@
 	$BBS_upload_count_limit		=	3;
 	$BBS_upload_size_limit		=	10; // MB
 	$BBS_friend_count_limit		=	1000;
-	$BBS_article_favorite_count_limit	=	10000;
+	$BBS_article_favorite_count_limit	=	5000;
 
 	$BBS_img_max_width			=	750;
 	
