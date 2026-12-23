@@ -35,9 +35,12 @@ CVS
 /robots.txt
 /scripts
 
-# Development-only assets, not needed in the runtime image
+# Development-only assets, not needed in the runtime image. The default config
+# templates are copied into /var/www/html/conf for a fresh conf volume.
 /tests
 /TODO
+!/TODO/conf/
+!/TODO/conf/*
 /.github
 
 # Dependencies are rebuilt from the lock files in dedicated build stages

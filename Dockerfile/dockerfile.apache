@@ -24,6 +24,8 @@ FROM httpd:2.4
 
 # Copy the custom configuration file
 COPY ./Dockerfile/httpd-vhosts.conf /usr/local/apache2/conf/extra/httpd-vhosts.conf
+COPY ./Dockerfile/lbbs-entrypoint.sh /usr/local/bin/lbbs-entrypoint.sh
+RUN chmod +x /usr/local/bin/lbbs-entrypoint.sh
 
 # The browser terminal's /wss proxy points at the LBBS WebSocket listener. The value is
 # baked here; override it with --build-arg/compose build args, or mount this file at run time
@@ -47,7 +49,23 @@ COPY ./term /var/www/html/term
 RUN mkdir -p /var/www/html/bbs/cache \
     /var/www/html/bbs/upload \
     /var/www/html/bbs/images/face/upload_photo \
-    /var/www/html/conf /var/www/html/stat
+    /var/www/html/conf /var/www/html/stat \
+    /var/www/html/export_xml \
+    /var/www/html/gen_ex/attachment \
+    /var/www/html/gen_ex/pack \
+    /var/www/html/gen_ex/static
+
+# Seed default configuration templates for a fresh conf volume.
+COPY ./TODO/conf/db_conn.conf.php /var/www/html/conf/db_conn.conf.php
+COPY ./TODO/conf/site.conf.php /var/www/html/conf/site.conf.php
+COPY ./TODO/conf/smtp.conf.php /var/www/html/conf/smtp.conf.php
+COPY ./TODO/conf/badwords.conf /var/www/html/conf/badwords.conf
+COPY ./TODO/conf/deny_reg.conf /var/www/html/conf/deny_reg.conf
+COPY ./TODO/conf/solr.conf.php /var/www/html/conf/solr.conf.php
+
+# Kept outside the web document root so an entrypoint can refresh runtime
+# volumes that are mounted over /var/www/html/gen_ex without replacing it.
+COPY --chown=www-data:www-data ./gen_ex /usr/share/lbbs/gen_ex
 
 # Copy the composer binary from the installer stage into your final image
 COPY --from=composer_installer /usr/local/composer/vendor /var/www/html/vendor
@@ -57,3 +75,6 @@ COPY --from=node_installer /usr/local/node/node_modules /var/www/html/node_modul
 
 # Set ownership to www-data user and group
 RUN chown -R www-data:www-data /var/www/html
+
+ENTRYPOINT ["/usr/local/bin/lbbs-entrypoint.sh", "docker-entrypoint.sh"]
+CMD ["httpd-foreground"]
