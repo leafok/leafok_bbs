@@ -290,13 +290,13 @@
 		}
 
 		$status_pic = pic_file($status);
-		$title = split_line(htmlspecialchars($article["title"], ENT_HTML401, 'UTF-8'), "", 50, 2, "<br />");
+		$title = split_line(htmlspecialchars((string) $article["title"], ENT_HTML401, 'UTF-8'), "", 50, 2, "<br />");
 		$user_viewable = (isset($result_set["data"]["author_list"][$article["uid"]]) ? "true" : "false");
-		$name = htmlspecialchars(($result_set["data"]["use_nick"] ? $article["nickname"] : $article["username"]), ENT_HTML401, 'UTF-8');
-		$name_alt = htmlspecialchars(($result_set["data"]["use_nick"] ? $article["username"] : $article["nickname"]), ENT_QUOTES, 'UTF-8');
+		$name = htmlspecialchars((string) ($result_set["data"]["use_nick"] ? $article["nickname"] : $article["username"]), ENT_HTML401, 'UTF-8');
+		$name_alt = htmlspecialchars((string) ($result_set["data"]["use_nick"] ? $article["username"] : $article["nickname"]), ENT_QUOTES, 'UTF-8');
 		$last_reply_user_viewable = (isset($result_set["data"]["author_list"][$article["last_reply_uid"]]) ? "true" : "false");
-		$last_reply_name = htmlspecialchars(($result_set["data"]["use_nick"] ? $article["last_reply_nickname"] : $article["last_reply_username"]), ENT_HTML401, 'UTF-8');
-		$last_reply_name_alt = htmlspecialchars(($result_set["data"]["use_nick"] ? $article["last_reply_username"] : $article["last_reply_nickname"]), ENT_QUOTES, 'UTF-8');
+		$last_reply_name = htmlspecialchars((string) ($result_set["data"]["use_nick"] ? $article["last_reply_nickname"] : $article["last_reply_username"]), ENT_HTML401, 'UTF-8');
+		$last_reply_name_alt = htmlspecialchars((string) ($result_set["data"]["use_nick"] ? $article["last_reply_username"] : $article["last_reply_nickname"]), ENT_QUOTES, 'UTF-8');
 
 		$transship_info = "";
 		if ($article["transship"])
