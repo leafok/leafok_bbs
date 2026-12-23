@@ -28,6 +28,14 @@
 		return array("status" => $status, "text" => $text);
 	}
 
+	function bbsviewer_assert_clean_output(string $text, string $where) : void
+	{
+		foreach (array("Warning", "Deprecated", "Notice", "Fatal error") as $kind)
+		{
+			assert_not_contains($kind, $text, "$where prints no $kind");
+		}
+	}
+
 	return array(
 		"bbsviewer is registered as a sparse JSON theme" => function () {
 			global $BBS_theme_set;
@@ -102,7 +110,7 @@
 
 			$res = bbsviewer_run_view("list.view.php", $setup);
 			assert_same(0, $res["status"], "list view exits cleanly: " . $res["text"]);
-			assert_not_contains("Warning", $res["text"], "list view prints no warnings");
+			bbsviewer_assert_clean_output($res["text"], "list view");
 
 			$json = json_decode($res["text"], true);
 			assert_true(is_array($json), "list view emits JSON");
@@ -158,7 +166,7 @@
 
 			$res = bbsviewer_run_view("view_article.view.php", $setup);
 			assert_same(0, $res["status"], "article view exits cleanly: " . $res["text"]);
-			assert_not_contains("Warning", $res["text"], "article view prints no warnings");
+			bbsviewer_assert_clean_output($res["text"], "article view");
 
 			$json = json_decode($res["text"], true);
 			assert_true(is_array($json), "article view emits JSON");
@@ -198,7 +206,7 @@
 
 			$res = bbsviewer_run_view("section_tree.view.php", $setup);
 			assert_same(0, $res["status"], "section tree view exits cleanly: " . $res["text"]);
-			assert_not_contains("Warning", $res["text"], "section tree view prints no warnings");
+			bbsviewer_assert_clean_output($res["text"], "section tree view");
 
 			$json = json_decode($res["text"], true);
 			assert_true(is_array($json), "section tree emits JSON");
@@ -245,7 +253,7 @@
 			assert_same(200, $list["status"], "list.php answers 200 for the JSON theme");
 			assert_contains("application/json", strtolower($list["headers"]["content-type"] ?? ""),
 				"list.php answers JSON");
-			assert_not_contains("Warning", $list["body"], "list.php prints no warnings before the JSON");
+			bbsviewer_assert_clean_output($list["body"], "list.php");
 			$json = json_decode($list["body"], true);
 			assert_true(is_array($json) && isset($json["data"]["articles"]) &&
 				is_array($json["data"]["articles"]), "list.php emits the article list");
@@ -272,8 +280,7 @@
 			assert_same(200, $article["status"], "view_article.php answers 200 for the JSON theme");
 			assert_contains("application/json", strtolower($article["headers"]["content-type"] ?? ""),
 				"view_article.php answers JSON");
-			assert_not_contains("Warning", $article["body"],
-				"view_article.php prints no warnings before the JSON");
+			bbsviewer_assert_clean_output($article["body"], "view_article.php");
 			$json = json_decode($article["body"], true);
 			assert_true(is_array($json) && isset($json["data"]["articles"][0]["content_html"]) &&
 				is_string($json["data"]["articles"][0]["content_html"]),
