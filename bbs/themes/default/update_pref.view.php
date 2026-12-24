@@ -63,7 +63,8 @@ function update_preference(f)
 	}, {
 		headers: {
 			'Content-Type': 'multipart/form-data',
-		}
+		},
+		timeout: 0,
 	})
 	.then(function (response) {
 		var ret = response.data;
