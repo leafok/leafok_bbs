@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	// Tests for the bbsviewer JSON theme: the views serialize $result_set for the
 	// desktop client and never touch the database. The HTTP cases run against the
 	// configured test deployment when it is reachable and skip otherwise.

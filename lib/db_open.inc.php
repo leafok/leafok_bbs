@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	// bbs_q_exec below, and BbsDbError for the failure branch. The guard in that file
 	// makes this cheap when a page has already required it.
 	require_once __DIR__ . "/db_query.inc.php";

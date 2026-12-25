@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	// Batch job: must never be reachable over HTTP
 	if (PHP_SAPI != "cli")
 	{

@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	// Package one generated excerpt tree (or all of them) for the desktop client.
 	//
 	// Output under gen_ex/pack/:

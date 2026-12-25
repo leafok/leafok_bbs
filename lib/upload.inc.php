@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	// Turns one $_FILES entry into a list of uploads, covering both the scalar
 	// fields of <input name="file"> and the arrays of name="file[]".
 	// Empty inputs (UPLOAD_ERR_NO_FILE) are dropped so they neither count

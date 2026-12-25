@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	// Theme views must never run on their own: loaded without the page that sets
 	// $result_set they exit silently, and the web server must not serve them.
 

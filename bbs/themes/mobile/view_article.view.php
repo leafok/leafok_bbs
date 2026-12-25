@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	// The phone rendering of one topic: the article and its replies as a list of cards.
 	//
 	// Each card is three parts in the order a reader wants them - who wrote it, what it says and

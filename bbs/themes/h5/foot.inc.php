@@ -1,4 +1,9 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-FileContributor: 2026 老黑噜 <51919849+ytht@users.noreply.github.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	// The H5 footer. bbs/foot.inc.php prefers a footer shipped next to the theme's
 	// own views, so even a page that borrows a desktop view still tells the reader
 	// which layout is in use and offers the way out. The account links of the shared

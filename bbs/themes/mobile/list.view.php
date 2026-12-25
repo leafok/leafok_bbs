@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	// The phone rendering of a section list.
 	//
 	// It is not the desktop grid squeezed down: the elements carry the meaning (header, main,

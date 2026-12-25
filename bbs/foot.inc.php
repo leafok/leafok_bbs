@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	// The page footer. A theme may carry a copy of this file next to its own views; when the page
 	// being rendered is in such a theme, that copy is the footer and nothing below is printed. The
 	// views keep including this one, so the split costs them nothing.

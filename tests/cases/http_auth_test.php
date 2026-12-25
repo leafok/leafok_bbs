@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	// Pages that call force_login() must bounce guests to the login page while
 	// remembering where they were going, and the login page must accept that
 	// redir round-trip.

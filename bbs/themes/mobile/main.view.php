@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	// The phone home page: who is reading, what their account may do, and the three lists the
 	// desktop puts in its middle column - the notices on the shelf, the hot posts, the newest posts -
 	// followed by the section picker the section pages use.

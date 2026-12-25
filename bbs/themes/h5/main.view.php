@@ -1,4 +1,9 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-FileContributor: 2026 老黑噜 <51919849+ytht@users.noreply.github.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	// Prevent load standalone
 	if (!isset($result_set))
 	{

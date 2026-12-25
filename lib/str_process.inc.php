@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 function str_length(string $str, bool $skip_ctrl_seq = false) : int
 {
 	$len = strlen($str);

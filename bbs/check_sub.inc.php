@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 require_once __DIR__ . "/../lib/db_query.inc.php";
 function check_badwords(string $str_check, string $bw_replace = "", ?int & $bw_count = null) : string | null
 {

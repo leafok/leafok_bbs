@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	// Tests for the H5 skin, written against the steps in DEVELOP.md ("Worked Example: a New Theme
 	// Called abc") and its Chinese twin DEVELOP.zh_CN.md.
 	//

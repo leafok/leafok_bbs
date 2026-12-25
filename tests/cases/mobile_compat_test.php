@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	// The narrow-screen work: the viewport tag the theme layer adds on the way out, the one
 	// stylesheet block that releases the fixed widths, and the two scripts that a phone browser
 	// cannot run. Nothing here asserts how a page looks - only that a phone is told it may lay

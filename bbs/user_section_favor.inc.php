@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 if (!isset($_BBS_S_FAVOR_CLASS_INIT_))
 {
 	$_BBS_S_FAVOR_CLASS_INIT_=1;

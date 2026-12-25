@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	echo <<<HTML
 	<table width="1050" border="0" cellpadding="0" cellspacing="0">
 		<tr height=5>

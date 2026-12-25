@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	// The browser terminal lives at /term, outside the /bbs application. It is static:
 	// the page, the glue and the xterm bundle it loads must all be served as files.
 

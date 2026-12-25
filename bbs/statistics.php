@@ -1,4 +1,8 @@
 <?php
+/*
+ * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 	require_once __DIR__ . "/session_init.inc.php";
 	// The page fixes (doctype, viewport) are installed by the theme layer as an output buffer, and
 	// that has to be in place before this file starts buffering of its own: ob_get_clean() closes
