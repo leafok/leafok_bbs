@@ -23,6 +23,7 @@
 
 	return array(
 		"the terminal page is served from the document root" => function () {
+			bbs_server();
 			$res = bbs_http(term_origin() . "/term/", 5);
 			assert_true($res !== null, "term/ must answer");
 			assert_same(200, $res["status"], "term/ must answer guests");
@@ -34,6 +35,7 @@
 		},
 
 		"the xterm assets are installed as node modules" => function () {
+			bbs_server();
 			$res = bbs_http(term_origin() . "/node_modules/@xterm/xterm/lib/xterm.js", 10);
 			assert_true($res !== null && $res["status"] === 200, "the xterm bundle must be served");
 
