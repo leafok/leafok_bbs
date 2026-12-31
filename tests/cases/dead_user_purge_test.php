@@ -221,10 +221,10 @@
 		// account sent to itself: that last one is the only letter with no reader left once the
 		// account is gone, which is the case the unreachable sweep exists for
 		bbs_q_exec($db, "INSERT INTO bbs_msg(fromUID, toUID, subject, content, type, send_dt, send_ip, new, deleted, s_deleted) VALUES
-				(?, ?, '', 'zzpurge-out', 'private', '2026-11-01 08:00:00', '10.20.30.1', 0, 0, 0),
-				(?, ?, '', 'zzpurge-in', 'private', '2026-11-01 08:00:00', '10.20.30.2', 0, 0, 0),
-				(?, ?, '', 'zzpurge-keep', 'private', '2026-11-01 08:00:00', '10.20.30.3', 0, 0, 0),
-				(?, ?, '', 'zzpurge-self', 'private', '2026-11-01 08:00:00', '10.20.30.4', 0, 0, 0)",
+				(?, ?, '', 'zzpurge-out', 'private', SUBDATE(NOW(), INTERVAL 1 DAY), '10.20.30.1', 0, 0, 0),
+				(?, ?, '', 'zzpurge-in', 'private', SUBDATE(NOW(), INTERVAL 1 DAY), '10.20.30.2', 0, 0, 0),
+				(?, ?, '', 'zzpurge-keep', 'private', SUBDATE(NOW(), INTERVAL 1 DAY), '10.20.30.3', 0, 0, 0),
+				(?, ?, '', 'zzpurge-self', 'private', SUBDATE(NOW(), INTERVAL 1 DAY), '10.20.30.4', 0, 0, 0)",
 			array($ids["dying"], $ids["other"], $ids["other"], $ids["dying"],
 				$ids["clean"], $ids["clean"], $ids["dying"], $ids["dying"]));
 
