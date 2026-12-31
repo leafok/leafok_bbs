@@ -1,6 +1,6 @@
 <?php
 /*
- * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-FileCopyrightText: 2001-2027 Ling YE <leaflet@leafok.com>
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 	// Regression coverage for the default theme views rendered under E_ALL.
@@ -77,7 +77,7 @@
 			$BBS_theme_current = "default";
 			$BBS_name = "TestBBS";
 			$BBS_host_name = "localhost";
-			$BBS_copyright_duration = "2026";
+			$BBS_copyright_duration = "2026-2027";
 			$BBS_list_rpp_options = array(10, 20, 30, 50);
 			$lml_total_exec_duration = 0;
 			$_SERVER["REQUEST_TIME_FLOAT"] = microtime(true);

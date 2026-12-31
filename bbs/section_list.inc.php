@@ -1,6 +1,6 @@
 <?php
 /*
- * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-FileCopyrightText: 2001-2027 Ling YE <leaflet@leafok.com>
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 function load_section_list(array & $result, callable $filter, callable $udf_value_gen, mysqli $db_conn, array $filter_param = array()) : bool

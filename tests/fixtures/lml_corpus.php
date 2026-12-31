@@ -1,6 +1,6 @@
 <?php
 /*
- * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-FileCopyrightText: 2001-2027 Ling YE <leaflet@leafok.com>
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 	// Inputs originally embedded in lib/lml.inc.php's lml_test() harness.

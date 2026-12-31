@@ -1,6 +1,6 @@
 <?php
 /*
- * SPDX-FileCopyrightText: 2001-2026 Ling YE <leaflet@leafok.com>
+ * SPDX-FileCopyrightText: 2001-2027 Ling YE <leaflet@leafok.com>
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 	// Turns one $_FILES entry into a list of uploads, covering both the scalar
